@@ -8,6 +8,13 @@ import {
   queryPaginatedListings,
   attachListingImages,
 } from "@/lib/listings/query-paginated-listings";
+import { PlacesBrowser } from "@/components/listings/guide/PlacesBrowser";
+import { loadPlaces } from "@/lib/listings/guide";
+import {
+  defaultPlanSlug,
+  isLegacyQuery,
+  parsePlacesView,
+} from "@/lib/listings/plans";
 
 // Enable ISR with 60 second revalidation for listings page
 export const revalidate = 60;
@@ -34,13 +41,48 @@ interface ListingsPageProps {
     sub?: string;
     lat?: string;
     lng?: string;
+    plan?: string;
+    area?: string;
+    open?: string;
+    till?: string;
+    offers?: string;
   }>;
 }
 
+type ListingsSearchParams = Awaited<ListingsPageProps["searchParams"]>;
+
+/**
+ * /listings is the "What's the plan?" guide (INSID-285). A URL carrying the
+ * old grid's filters (category, deals, bank…) still gets the old grid.
+ */
 export default async function ListingsPage({
   searchParams,
 }: ListingsPageProps) {
   const resolvedSearchParams = await searchParams;
+  if (isLegacyQuery(resolvedSearchParams)) {
+    return <LegacyListings resolvedSearchParams={resolvedSearchParams} />;
+  }
+
+  const view = parsePlacesView(resolvedSearchParams, defaultPlanSlug());
+  try {
+    const data = await loadPlaces(view);
+    return <PlacesBrowser initialData={data} />;
+  } catch (error) {
+    console.error("[listings guide] page load failed:", error instanceof Error ? error.message : error);
+    return (
+      <div className="mx-auto max-w-[1200px] px-5 py-24 text-center lg:px-8">
+        <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em]">Places didn&apos;t load</h1>
+        <p className="mt-2 text-small text-muted-foreground">Refresh the page to try again.</p>
+      </div>
+    );
+  }
+}
+
+async function LegacyListings({
+  resolvedSearchParams,
+}: {
+  resolvedSearchParams: ListingsSearchParams;
+}) {
 
   // Sub-category slug, when present, always takes precedence over the
   // parent category (matches queryPaginatedListings' resolveCategoryNames:
@@ -202,8 +244,11 @@ export default async function ListingsPage({
 // Generate metadata for SEO
 export async function generateMetadata({ searchParams }: ListingsPageProps) {
   const resolvedSearchParams = await searchParams;
-  let title = "All Listings - Inside Karachi";
-  let description = "Discover all the amazing places in Karachi";
+  const guide = !isLegacyQuery(resolvedSearchParams);
+  let title = guide ? "Places in Karachi - Inside Karachi" : "All Listings - Inside Karachi";
+  let description = guide
+    ? "Where to go in Karachi tonight: late-night food, coffee, BBQ, shopping, gyms, salons and more."
+    : "Discover all the amazing places in Karachi";
 
   if (resolvedSearchParams.search) {
     title = `Search results for "${resolvedSearchParams.search}" - Inside Karachi`;
