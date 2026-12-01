@@ -38,7 +38,7 @@ const PLAN_MATCH: Record<string, { categories: string[]; tags: string[]; late?: 
   stay: { categories: ["hotels"], tags: [] },
 };
 
-interface IndexedPlace {
+export interface IndexedPlace {
   id: number;
   slug: string;
   name: string;
@@ -51,13 +51,13 @@ interface IndexedPlace {
 }
 
 /** A listing's first photo that isn't a menu page. */
-const IMAGE_SQL = `
+export const IMAGE_SQL = `
   SELECT DISTINCT ON (listing_id) listing_id, url
     FROM listing_images
    WHERE url NOT LIKE '%/menu/%'
    ORDER BY listing_id, is_primary DESC NULLS LAST, display_order ASC NULLS LAST`;
 
-const OFFERS_SQL = `
+export const OFFERS_SQL = `
   SELECT listing_id, COUNT(*)::integer AS n
     FROM deals
    WHERE is_active
@@ -66,7 +66,7 @@ const OFFERS_SQL = `
    GROUP BY listing_id`;
 
 /** Closing after midnight and by 6 am on the night's day: from opening hours or branch timings. */
-const LATE_SQL = `
+export const LATE_SQL = `
   SELECT listing_id, MAX(mins)::integer AS late FROM (
     SELECT o.listing_id, EXTRACT(EPOCH FROM o.close_time) / 60 AS mins
       FROM opening_hours o
@@ -95,7 +95,7 @@ function brandOf(name: string): string {
  * branch per chain before any second branch, so a page isn't five Kababjees
  * in a row.
  */
-function rank<T extends { name: string }>(rows: T[]): T[] {
+export function rank<T extends { name: string }>(rows: T[]): T[] {
   const seen = new Map<string, number>();
   const withBrandRank = rows.map((row, order) => {
     const brand = brandOf(row.name);
@@ -181,7 +181,7 @@ function metaLine(type: string | null, area: string | null): string {
   return [type, areaLabel(area)].filter(Boolean).join(" · ");
 }
 
-async function toRows(
+export async function toRows(
   places: IndexedPlace[],
   openNow: Set<number>,
   lateNight: boolean,
@@ -212,7 +212,7 @@ async function toRows(
   });
 }
 
-function areaMenu(places: IndexedPlace[]): MenuOption[] {
+export function areaMenu(places: IndexedPlace[]): MenuOption[] {
   const counts = new Map<string, number>();
   for (const p of places) if (p.area) counts.set(p.area, (counts.get(p.area) ?? 0) + 1);
   return PLACE_AREAS.filter((a) => counts.has(a.key)).map((a) => ({ value: a.key, label: a.label, count: counts.get(a.key) ?? 0 }));

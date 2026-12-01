@@ -13,6 +13,9 @@ import {
 } from "@/lib/listings/category-scope";
 import { query } from "@/lib/db";
 import { getSessionFromCookies } from "@/lib/auth/session";
+import { CategoryBrowser } from "@/components/listings/category/CategoryBrowser";
+import { loadCategoryPage, resolveCategorySlug } from "@/lib/listings/category-guide";
+import { isCategoryLegacyQuery, parseCategoryView } from "@/lib/listings/category-page";
 
 interface CategoryListingsPageProps {
   params: Promise<{
@@ -30,6 +33,10 @@ interface CategoryListingsPageProps {
     near?: string;
     lat?: string;
     lng?: string;
+    area?: string;
+    open?: string;
+    late?: string;
+    offers?: string;
   }>;
 }
 
@@ -39,6 +46,16 @@ export default async function CategoryListingsPage({
 }: CategoryListingsPageProps) {
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
+
+  // The top categories (and their subcategories) get the type guide
+  // (INSID-287); URLs with the old grid's filters keep the old grid.
+  if (!isCategoryLegacyQuery(resolvedSearchParams)) {
+    const resolved = await resolveCategorySlug(slug);
+    if (resolved) {
+      const data = await loadCategoryPage(resolved.root, parseCategoryView(resolvedSearchParams, resolved.type));
+      if (data) return <CategoryBrowser initialData={data} />;
+    }
+  }
 
   // 1. Fetch the category
   const { rows: categories } = await query(
