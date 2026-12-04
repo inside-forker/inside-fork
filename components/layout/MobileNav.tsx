@@ -140,10 +140,11 @@ export function MobileNav({
         profile={profile}
       />
 
-      {/* Backdrop for mobile */}
+      {/* Backdrop: dims the page behind the drawer at every size; tap to close */}
       {isMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 lg:hidden"
+          aria-hidden="true"
+          className="fixed inset-0 z-30 bg-ink/40"
           onClick={closeMenu}
         />
       )}

@@ -8,14 +8,14 @@ import type { AccountCounts } from "@/lib/account/overview";
 import { LogoutButton } from "@/components/account/LogoutButton";
 import { cn } from "@/lib/utils";
 
-interface NavItem {
+export interface NavItem {
   href: string;
   label: string;
   icon: string;
   count?: keyof AccountCounts;
 }
 
-const PRIMARY: NavItem[] = [
+export const PRIMARY: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: "nav-profile" },
   { href: "/dashboard/bookings", label: "My tickets", icon: "my-tickets", count: "tickets" },
   { href: "/dashboard/favorites", label: "Saved places", icon: "saved-places", count: "places" },
@@ -23,7 +23,7 @@ const PRIMARY: NavItem[] = [
   { href: "/dashboard/achievements", label: "Achievements", icon: "rank-insider" },
 ];
 
-const SECONDARY: NavItem[] = [
+export const SECONDARY: NavItem[] = [
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
   { href: "/contact", label: "Help & contact", icon: "contact-us" },
 ];
