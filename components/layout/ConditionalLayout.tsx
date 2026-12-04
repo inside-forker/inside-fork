@@ -22,6 +22,7 @@ export function ConditionalLayout({
   const isAuthPage =
     pathname.includes("/login") ||
     pathname.includes("/signup") ||
+    pathname.startsWith("/verify-otp") ||
     pathname.includes("/forgot-password") ||
     pathname.includes("/reset-password");
 
