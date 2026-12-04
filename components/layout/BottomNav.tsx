@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { BarChart3, CalendarDays, Home, Tag, User, type LucideIcon } from "lucide-react";
+import { CalendarDays, Home, Tag, User, type LucideIcon } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { transition } from "@/lib/motion";
@@ -45,7 +45,6 @@ export function BottomNav({ onMenuOpen, onMenuToggle, isMenuOpen, user, profile 
     { href: "/", label: "Home", icon: Home },
     { href: "/events", label: "Events", icon: CalendarDays },
     { href: "/discounts", label: "Discounts", icon: Tag },
-    ...(user ? [{ href: "/dashboard", label: "Dashboard", icon: BarChart3 }] : []),
   ];
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const initial = profile?.full_name?.charAt(0) || user?.email?.charAt(0).toUpperCase();

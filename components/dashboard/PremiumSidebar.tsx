@@ -367,7 +367,7 @@ export function PremiumSidebar({ isOpen, onClose, user, profile, stats, loadingS
           exit={{ x: "100%" }}
           transition={transition.base}
           aria-label="Account menu"
-          className="fixed bottom-0 right-0 top-20 z-40 flex w-full max-w-[22rem] flex-col border-l border-border bg-background font-sans text-foreground shadow-overlay"
+          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-0 top-20 z-40 flex md:bottom-0 w-full max-w-[22rem] flex-col border-l border-border bg-background font-sans text-foreground shadow-overlay"
         >
           <div className="flex h-14 shrink-0 items-center justify-between px-5">
             <span className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
@@ -383,7 +383,7 @@ export function PremiumSidebar({ isOpen, onClose, user, profile, stats, loadingS
             </button>
           </div>
 
-          <div className={cn("min-h-0 flex-1 overflow-y-auto px-3", user ? "pb-4" : "pb-28 md:pb-6")}>
+          <div className={cn("min-h-0 flex-1 overflow-y-auto px-3", user ? "pb-4" : "pb-6")}>
             {/* Who's signed in */}
             {!user ? (
               <div className="px-2 pb-4">
@@ -403,8 +403,9 @@ export function PremiumSidebar({ isOpen, onClose, user, profile, stats, loadingS
                   href="/dashboard"
                   onClick={onClose}
                   aria-current={pathname === "/dashboard" ? "page" : undefined}
-                  className="flex items-center gap-3 rounded-media p-2 transition-colors duration-fast ease-standard hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="block rounded-media p-2 transition-colors duration-fast ease-standard hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
+                  <span className="flex items-center gap-3">
                   <Avatar className="h-12 w-12">
                     {profile?.avatar_url && <AvatarImage src={profile.avatar_url} alt="" className="object-cover" />}
                     <AvatarFallback className="bg-cream text-body font-bold text-ink">{initials(name)}</AvatarFallback>
@@ -415,25 +416,26 @@ export function PremiumSidebar({ isOpen, onClose, user, profile, stats, loadingS
                       {rank || "Explorer"} · {xp.toLocaleString("en-US")} XP
                     </span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-                {nextRankName && (
-                  <div className="px-2 pt-2">
-                    <div
-                      className="h-1.5 overflow-hidden rounded-full bg-muted"
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </span>
+                  {nextRankName && (
+                    <span className="block pt-3">
+                    <span
+                      className="block h-1.5 overflow-hidden rounded-full bg-muted"
                       role="progressbar"
                       aria-valuenow={progressPercent}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-label={`Progress to ${nextRankName}`}
                     >
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${progressPercent}%` }} />
-                    </div>
-                    <p className="mt-1.5 text-label text-muted-foreground">
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${progressPercent}%` }} />
+                    </span>
+                    <span className="mt-1.5 block text-label text-muted-foreground">
                       {progressPercent}% of the way to {nextRankName}
-                    </p>
-                  </div>
-                )}
+                    </span>
+                    </span>
+                  )}
+                </Link>
               </div>
             ) : (
               <div className="px-2 pb-4">
@@ -490,7 +492,7 @@ export function PremiumSidebar({ isOpen, onClose, user, profile, stats, loadingS
           </div>
 
           {user && (
-            <div className="shrink-0 space-y-1 border-t border-border p-3 pb-28 md:pb-3">
+            <div className="shrink-0 space-y-1 border-t border-border p-3">
               {canSwitchRoles && (
                 <button
                   type="button"
