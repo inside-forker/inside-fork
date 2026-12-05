@@ -9,6 +9,8 @@ import {
   listAssignedPdfTicketsForBookings,
   toPublicPdfTicket,
 } from "@/lib/ticketing/pdf-inventory";
+import { toEventBanner, type EventBanner } from "@/lib/events/list";
+import { formatEventDateLine } from "@/lib/events/datetime";
 
 export const dynamic = "force-dynamic";
 
@@ -117,12 +119,9 @@ export default async function DashboardBookingsPage() {
   } catch (bookingsError) {
     console.error("Failed to load bookings for dashboard", bookingsError);
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 text-center px-4">
-        <p className="text-lg font-medium">Unable to load bookings</p>
-        <p className="text-sm text-muted-foreground">
-          Something went wrong fetching your bookings. Please try refreshing the
-          page.
-        </p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 px-4 text-center">
+        <p className="text-body font-semibold">We couldn&apos;t load your tickets</p>
+        <p className="text-small text-muted-foreground">Refresh the page to try again.</p>
       </div>
     );
   }
@@ -188,6 +187,15 @@ export default async function DashboardBookingsPage() {
     }
   }
 
+  // Each event's whole banner with its size, so the card shows it uncropped.
+  const bannerByEvent = new Map<number, EventBanner>();
+  await Promise.all(
+    Array.from(coverByEvent.entries()).map(async ([id, url]) => {
+      const banner = await toEventBanner(url).catch(() => null);
+      if (banner) bannerByEvent.set(id, banner);
+    }),
+  );
+
   const normalizedBookings: DashboardBooking[] = bookings.map((booking) => {
     const event = booking.event_id
       ? (eventsMap.get(booking.event_id) ?? null)
@@ -236,7 +244,14 @@ export default async function DashboardBookingsPage() {
             venue_name: event.location_name,
             address: event.address,
             organizer_name: event.organizer_name,
-            cover_image: coverByEvent.get(event.event_id) ?? null,
+            banner: bannerByEvent.get(event.event_id) ?? null,
+            date_label:
+              event.start_time
+                ? formatEventDateLine(
+                    new Date(event.start_time as unknown as string).toISOString(),
+                    new Date((event.end_time ?? event.start_time) as unknown as string).toISOString(),
+                  )
+                : "",
           }
         : null,
     };

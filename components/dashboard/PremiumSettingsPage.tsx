@@ -1,21 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import {
-  ArrowLeft,
-  Bell,
-  MapPin,
-  Save,
-  Loader2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  UserPreferences,
-  PremiumSettingsPageProps,
-} from "@/types/settings.types";
+import { Switch } from "@/components/ui/switch";
+import { AccountPageHeader, AccountSectionTitle } from "@/components/account/AccountPage";
+import { UserPreferences, PremiumSettingsPageProps } from "@/types/settings.types";
 
 type NotificationChannel = "bell" | "email" | "push";
 
@@ -27,54 +19,45 @@ interface NotificationCategoryPref {
   channels: Record<NotificationChannel, boolean>;
 }
 
+const CHANNELS: NotificationChannel[] = ["bell", "email", "push"];
 const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   bell: "In-app",
   email: "Email",
   push: "Push",
 };
 
-export function PremiumSettingsPage({ profile }: PremiumSettingsPageProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [preferences, setPreferences] = useState<UserPreferences>({
-    theme: "system",
-    notifications: {
-      email: true,
-      bookings: true,
-      reviews: true,
-      marketing: false,
-    },
-    location: {
-      lat: 24.8607, // Karachi coordinates
-      lng: 67.0011,
-      name: "Karachi, Pakistan",
-    },
-  });
+const ACCOUNT_ROWS = [
+  { href: "/dashboard/profile", label: "Edit profile", icon: "nav-profile" },
+  { href: "/dashboard/notifications", label: "Notifications", icon: "nav-notifications-inactive" },
+  { href: "/terms-and-conditions", label: "Policies", icon: "policies" },
+  { href: "/contact", label: "Contact us", icon: "contact-us" },
+];
 
+/**
+ * Settings: which notifications go where (saved as each switch flips), the
+ * home city, and links to the rest of the account.
+ */
+export function PremiumSettingsPage({ profile }: PremiumSettingsPageProps) {
+  const [location, setLocation] = useState<UserPreferences["location"] | undefined>(undefined);
   const [categoryPrefs, setCategoryPrefs] = useState<NotificationCategoryPref[]>([]);
   const [categoryPrefsLoading, setCategoryPrefsLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
-
   const { toast } = useToast();
-  const router = useRouter();
 
-  // Load per-category notification preferences (the ones that actually
-  // control sending) from the real engine, separate from the legacy
-  // theme/location blob below.
+  // Per-category notification preferences: the ones that actually control sending.
   useEffect(() => {
     let cancelled = false;
 
     fetch("/api/notifications/preferences")
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
       .then((data) => {
-        if (!cancelled && data?.categories) {
-          setCategoryPrefs(data.categories);
-        }
+        if (!cancelled && data?.categories) setCategoryPrefs(data.categories);
       })
       .catch(() => {
         if (!cancelled) {
           toast({
             title: "Couldn't load notification preferences",
-            description: "Please refresh the page to try again.",
+            description: "Refresh the page to try again.",
             variant: "destructive",
           });
         }
@@ -89,20 +72,19 @@ export function PremiumSettingsPage({ profile }: PremiumSettingsPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const updateCategoryChannel = async (
-    categorySlug: string,
-    channel: NotificationChannel,
-    enabled: boolean
-  ) => {
+  useEffect(() => {
+    const prefs = profile?.user_preferences as UserPreferences | undefined;
+    if (prefs?.location) setLocation(prefs.location);
+  }, [profile]);
+
+  const updateCategoryChannel = async (categorySlug: string, channel: NotificationChannel, enabled: boolean) => {
     const key = `${categorySlug}:${channel}`;
     const previous = categoryPrefs;
 
     setCategoryPrefs((prev) =>
       prev.map((cat) =>
-        cat.categorySlug === categorySlug
-          ? { ...cat, channels: { ...cat.channels, [channel]: enabled } }
-          : cat
-      )
+        cat.categorySlug === categorySlug ? { ...cat, channels: { ...cat.channels, [channel]: enabled } } : cat,
+      ),
     );
     setSavingKey(key);
 
@@ -110,22 +92,18 @@ export function PremiumSettingsPage({ profile }: PremiumSettingsPageProps) {
       const response = await fetch("/api/notifications/preferences", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          preferences: [{ categorySlug, channel, enabled }],
-        }),
+        body: JSON.stringify({ preferences: [{ categorySlug, channel, enabled }] }),
       });
-
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         throw new Error(data?.error || "Failed to save");
       }
     } catch (error) {
-      // Roll back on failure so the toggle reflects what's actually saved.
+      // Roll back so the switch shows what's actually saved.
       setCategoryPrefs(previous);
       toast({
-        title: "Couldn't save preference",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
+        title: "Couldn't save that change",
+        description: error instanceof Error ? error.message : "Try again.",
         variant: "destructive",
       });
     } finally {
@@ -133,229 +111,95 @@ export function PremiumSettingsPage({ profile }: PremiumSettingsPageProps) {
     }
   };
 
-  // Load user preferences on mount
-  useEffect(() => {
-    if (profile?.user_preferences) {
-      // Handle Json type from Supabase
-      const prefs = profile.user_preferences as UserPreferences;
-      setPreferences((prev) => ({
-        ...prev,
-        ...prefs,
-      }));
-    }
-
-  }, [profile]);
-
-  // Save preferences to database
-  const savePreferences = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/user/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userPreferences: preferences,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to save settings");
-      }
-
-      toast({
-        title: "Settings saved",
-        description: "Your preferences have been updated successfully.",
-      });
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to save settings. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
-    <>
-      {/* Back Navigation */}
-      <div className="mb-6">
-        <button
-          onClick={() => router.push("/dashboard")}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm font-medium">Back to Dashboard</span>
-        </button>
-      </div>
+    <div className="max-w-3xl">
+      <AccountPageHeader title="Settings" />
 
-      {/* Settings Sections - Matching Profile Page Card Design */}
-      <div className="space-y-6">
-        {/* Notification Preferences */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="relative overflow-hidden glass-card border border-border rounded-2xl p-6 md:p-8 mb-6 md:mb-8 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 shadow-sm"
-        >
-          <div
-            className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 opacity-40 dark:from-primary/10 dark:to-primary/5 pointer-events-none"
-            aria-hidden
-          />
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <Bell className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl md:text-3xl font-bold text-foreground">
-                Notification{" "}
-                <span className="gradient-text-primary">Preferences</span>
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Control how and when you receive notifications
-              </p>
-            </div>
-          </div>
+      <section aria-labelledby="settings-notifications">
+        <AccountSectionTitle>
+          <span id="settings-notifications">Notifications</span>
+        </AccountSectionTitle>
+        <p className="-mt-2 mb-3 text-small text-muted-foreground">Choose where each kind of update reaches you.</p>
 
-          <div className="space-y-4">
-            {categoryPrefsLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                <span className="text-sm">Loading preferences...</span>
-              </div>
-            ) : (
-              categoryPrefs.map((cat) => (
-                <div
+        {categoryPrefsLoading ? (
+          <p className="py-6 text-small text-muted-foreground">Loading preferences…</p>
+        ) : (
+          <div className="border-y border-border">
+            {/* Column labels (from sm, where the switches line up in columns) */}
+            <div className="hidden items-center border-b border-border py-2 sm:flex">
+              <span className="flex-1" />
+              {CHANNELS.map((channel) => (
+                <span key={channel} className="w-20 text-center text-label font-semibold uppercase tracking-wider text-muted-foreground">
+                  {CHANNEL_LABELS[channel]}
+                </span>
+              ))}
+            </div>
+            <ul>
+              {categoryPrefs.map((cat) => (
+                <li
                   key={cat.categorySlug}
-                  className="p-4 rounded-lg border border-border/30 bg-card/30"
+                  className="flex flex-col gap-3 border-b border-border py-4 last:border-0 sm:flex-row sm:items-center sm:gap-0"
                 >
-                  <div className="flex items-start justify-between gap-4 mb-3">
-                    <div className="flex-1">
-                      <h4 className="font-medium text-sm">{cat.label}</h4>
-                      {cat.description && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {cat.description}
-                        </p>
-                      )}
-                      {cat.isMandatory && (
-                        <p className="text-xs text-primary/80 mt-1">
-                          At least one channel required
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2">
-                    {(Object.keys(CHANNEL_LABELS) as NotificationChannel[]).map(
-                      (channel) => {
-                        const toggleKey = `${cat.categorySlug}:${channel}`;
-                        return (
-                          <label
-                            key={channel}
-                            className="relative inline-flex items-center gap-2 cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              className="sr-only peer"
-                              checked={cat.channels[channel]}
-                              disabled={savingKey === toggleKey}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                updateCategoryChannel(
-                                  cat.categorySlug,
-                                  channel,
-                                  e.target.checked
-                                )
-                              }
-                            />
-                            <div className="w-9 h-5 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/25 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary" />
-                            <span className="text-xs text-muted-foreground">
-                              {CHANNEL_LABELS[channel]}
-                            </span>
-                          </label>
-                        );
-                      }
+                  <div className="min-w-0 flex-1 sm:pr-4">
+                    <p className="text-small font-semibold">{cat.label}</p>
+                    {cat.description && <p className="mt-0.5 text-data text-muted-foreground">{cat.description}</p>}
+                    {cat.isMandatory && (
+                      <p className="mt-0.5 text-data text-muted-foreground">Keep at least one on.</p>
                     )}
                   </div>
-                </div>
-              ))
-            )}
+                  <div className="flex gap-6 sm:gap-0">
+                    {CHANNELS.map((channel) => {
+                      const toggleKey = `${cat.categorySlug}:${channel}`;
+                      const id = `pref-${cat.categorySlug}-${channel}`;
+                      return (
+                        <div key={channel} className="flex items-center gap-2 sm:w-20 sm:justify-center">
+                          <Switch
+                            id={id}
+                            checked={cat.channels[channel]}
+                            disabled={savingKey === toggleKey}
+                            onCheckedChange={(checked) => updateCategoryChannel(cat.categorySlug, channel, checked)}
+                            aria-label={`${cat.label}: ${CHANNEL_LABELS[channel]}`}
+                          />
+                          <label htmlFor={id} className="text-data text-muted-foreground sm:sr-only">
+                            {CHANNEL_LABELS[channel]}
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-        </motion.div>
+        )}
+      </section>
 
-        {/* Location Preferences */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="relative overflow-hidden glass-card border border-border rounded-2xl p-6 md:p-8 mb-6 md:mb-8 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 shadow-sm"
-        >
-          <div
-            className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 opacity-40 dark:from-primary/10 dark:to-primary/5 pointer-events-none"
-            aria-hidden
-          />
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl md:text-3xl font-bold text-foreground">
-                Location{" "}
-                <span className="gradient-text-primary">Preferences</span>
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Set your default location for personalized recommendations
-              </p>
-            </div>
-          </div>
+      <section aria-labelledby="settings-location" className="mt-9">
+        <AccountSectionTitle>
+          <span id="settings-location">Home city</span>
+        </AccountSectionTitle>
+        <div className="flex items-center justify-between border-y border-border py-4">
+          <p className="text-small font-semibold">{location?.name || "Karachi, Pakistan"}</p>
+          <p className="text-data text-muted-foreground">Used for recommendations</p>
+        </div>
+      </section>
 
-          <div className="p-6 rounded-lg border border-border/30 bg-card/30">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
-                <MapPin className="w-6 h-6 text-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-sm">
-                  {preferences.location?.name || "Karachi, Pakistan"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {preferences.location?.lat?.toFixed(4)},{" "}
-                  {preferences.location?.lng?.toFixed(4)}
-                </p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-4">
-              Location picker will be implemented in the next phase for enhanced
-              personalization.
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Save Button */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="flex justify-end pt-6"
-        >
-          <Button
-            onClick={savePreferences}
-            disabled={isLoading}
-            className="px-8 py-3"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4 mr-2" />
-                Save Settings
-              </>
-            )}
-          </Button>
-        </motion.div>
-      </div>
-    </>
+      <section aria-labelledby="settings-account" className="mt-9">
+        <AccountSectionTitle>
+          <span id="settings-account">Account</span>
+        </AccountSectionTitle>
+        <ul className="border-t border-border">
+          {ACCOUNT_ROWS.map((row) => (
+            <li key={row.href} className="border-b border-border">
+              <Link href={row.href} className="flex items-center gap-3 py-2.5 transition-colors duration-fast ease-standard hover:text-primary">
+                <Image src={`/assets/icons/${row.icon}.png`} alt="" width={34} height={34} className="h-[34px] w-[34px] object-contain" />
+                <span className="flex-1 text-[15px] font-medium">{row.label}</span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

@@ -24,16 +24,14 @@ export default function ReviewsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
+      <p className="py-10 text-small text-muted-foreground">Loading…</p>
     );
   }
 
   if (!userId) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-muted-foreground">
+      <div className="py-10">
+        <div className="text-small text-muted-foreground">
           {error
             ? "We could not verify your session. Please refresh and try again."
             : "Loading..."}

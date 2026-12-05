@@ -1,41 +1,25 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
-import { useRouter, useSearchParams } from "next/navigation";
-import { DeleteAccountDialog } from "@/components/dashboard/DeleteAccountDialog";
+import Link from "next/link";
 import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { Camera, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { DeleteAccountDialog } from "@/components/dashboard/DeleteAccountDialog";
 import {
-  Calendar,
-  Edit3,
-  Camera,
-  Save,
-  X,
-  Crown,
-  Lock,
-  User,
-  ArrowLeft,
-  RefreshCw,
-  Mail,
-  Eye,
-  EyeOff,
-  AlertTriangle,
-} from "lucide-react";
+  AccountPageHeader,
+  AccountSectionTitle,
+  PRIMARY_BUTTON,
+  QUIET_BUTTON,
+} from "@/components/account/AccountPage";
+import { cn } from "@/lib/utils";
 
 interface ProfileData {
   id: string;
@@ -62,7 +46,10 @@ interface PremiumProfilePageProps {
   profile: ProfileData | null;
 }
 
-// Simple Avatar Component
+const FIELD = "h-11 rounded-control";
+const FIELD_LABEL = "text-small font-semibold";
+const FIELD_ERROR = "text-small text-destructive";
+
 interface SimpleAvatarProps {
   avatarUrl: string;
   displayName: string;
@@ -73,6 +60,7 @@ interface SimpleAvatarProps {
   onAvatarUpload: (file: File) => void;
 }
 
+/** The photo with a "Change photo" button beside it. */
 function SimpleAvatar({
   avatarUrl,
   displayName,
@@ -84,66 +72,79 @@ function SimpleAvatar({
 }: SimpleAvatarProps) {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      onAvatarUpload(file);
-    }
+    if (file) onAvatarUpload(file);
   };
 
   return (
-    <div className="relative group inline-block">
-      <div
-        className={`w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5 border-2 border-border relative transition-shadow duration-300 group-hover:shadow-premium ${
-          isUploading ? "ring-4 ring-primary/30" : ""
-        }`}
-      >
+    <div className="flex items-center gap-4">
+      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-cream">
         {previewUrl || avatarUrl ? (
           <Image
             src={previewUrl || avatarUrl}
             alt={`${displayName}'s profile picture`}
             width={80}
             height={80}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
             priority
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/10">
-            <span className="text-lg md:text-xl font-bold text-primary">
-              {userInitials}
-            </span>
-          </div>
+          <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-ink">{userInitials}</span>
         )}
-        {/* Edit overlay (shows on hover when editing enabled) */}
-        {isEditing && (
-          <label
-            className={`absolute inset-0 flex items-center justify-center bg-black/60 ${
-              isUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-            } transition-opacity duration-200 cursor-pointer rounded-full`}
-          >
-            {!isUploading ? (
-              <>
-                <Camera className="w-5 h-5 text-white" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={handleFileSelect}
-                />
-              </>
-            ) : (
-              // Uploading state: spinner in center
-              <div className="flex items-center justify-center">
-                <RefreshCw className="w-6 h-6 text-white animate-spin" />
-              </div>
-            )}
-          </label>
+        {isUploading && (
+          <span className="absolute inset-0 flex items-center justify-center bg-ink/60">
+            <RefreshCw className="h-5 w-5 animate-spin text-white" aria-hidden="true" />
+          </span>
         )}
       </div>
+      {isEditing && (
+        <label className={cn(QUIET_BUTTON, "cursor-pointer focus-within:ring-2 focus-within:ring-primary")}>
+          <Camera className="h-4 w-4" aria-hidden="true" />
+          {isUploading ? "Uploading…" : "Change photo"}
+          <input type="file" accept="image/*" className="sr-only" onChange={handleFileSelect} disabled={isUploading} />
+        </label>
+      )}
+    </div>
+  );
+}
+
+function PasswordField({
+  id,
+  label,
+  shown,
+  onToggle,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  shown: boolean;
+  onToggle: () => void;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className={FIELD_LABEL}>
+        {label}
+      </Label>
+      <div className="relative">
+        {children}
+        <button
+          type="button"
+          onClick={onToggle}
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-control text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+        >
+          {shown ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+        </button>
+      </div>
+      {error && <p className={FIELD_ERROR}>{error}</p>}
     </div>
   );
 }
 
 export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -400,7 +401,6 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
         setIsSaving(false);
         return;
       }
-      setIsEditing(false);
       router.refresh();
       toast({
         title: "Profile updated",
@@ -499,590 +499,283 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
     }
   };
 
+  const newPassword = watch("new_password") || "";
+  const strength = (() => {
+    let s = 0;
+    if (newPassword.length >= 8) s += 1;
+    if (/[0-9]/.test(newPassword)) s += 1;
+    if (/[A-Z]/.test(newPassword)) s += 1;
+    if (/[^A-Za-z0-9]/.test(newPassword)) s += 1;
+    return s;
+  })();
+  const strengthLabel = strength >= 4 ? "Very strong" : strength === 3 ? "Strong" : strength === 2 ? "Medium" : "Weak";
+
+  const closePasswordForm = () => {
+    setShowPasswordForm(false);
+    setValue("current_password", null);
+    setValue("new_password", null);
+    setValue("confirm_password", null);
+  };
+
   return (
-    <>
-      {/* Simple Navigation */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-6 md:mb-8 mt-0"
-      >
-        <button
-          onClick={() => router.push("/dashboard")}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm font-medium">Back to Dashboard</span>
-        </button>
-      </motion.div>
+    <div className="max-w-2xl pb-10">
+      <AccountPageHeader
+        title="Edit profile"
+        meta={[user.email, `Member since ${memberSince.getFullYear()}`].filter(Boolean).join(" · ")}
+      />
 
-      {/* Profile Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.12, duration: 0.45 }}
-        className="relative overflow-hidden glass-card border border-border rounded-2xl p-6 md:p-8 mb-8 bg-gradient-to-br from-primary/5 via-transparent to-primary/10"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit(onSubmit)();
+        }}
+        noValidate
       >
-        {/* Gradient overlay (visual only) */}
-        <div
-          className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 opacity-50 dark:from-primary/10 dark:to-primary/5 pointer-events-none"
-          aria-hidden
+        <SimpleAvatar
+          avatarUrl={(watch("avatar_url") as string) || ""}
+          displayName={displayName}
+          userInitials={userInitials}
+          isEditing={isEditing}
+          isUploading={isUploading}
+          previewUrl={previewUrl}
+          onAvatarUpload={handleAvatarUpload}
         />
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div className="flex items-center gap-6">
-            {/* Simple Avatar */}
-            <SimpleAvatar
-              avatarUrl={(watch("avatar_url") as string) || ""}
-              displayName={displayName}
-              userInitials={userInitials}
-              isEditing={isEditing}
-              isUploading={isUploading}
-              previewUrl={previewUrl}
-              onAvatarUpload={handleAvatarUpload}
-            />
 
-            {/* Profile Info */}
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">
-                  {displayName}
-                </h1>
-                {profile?.role === "business_owner" && (
-                  <Badge className="bg-primary/10 text-primary border-primary/20">
-                    <Crown className="w-3 h-3 mr-1" />
-                    Business
-                  </Badge>
-                )}
-              </div>
-              <div className="flex flex-col gap-1 text-muted-foreground text-sm">
-                <span className="flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
-                  {user.email}
-                </span>
-                <span className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  Member since {memberSince.getFullYear()}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3">
-            <Button
-              onClick={() => setIsEditing(!isEditing)}
-              variant={isEditing ? "outline" : "default"}
-              size="sm"
-            >
-              {isEditing ? (
-                <>
-                  <X className="w-4 h-4 mr-2" />
-                  Cancel
-                </>
-              ) : (
-                <>
-                  <Edit3 className="w-4 h-4 mr-2" />
-                  Edit Profile
-                </>
-              )}
-            </Button>
-
-            {isEditing && (
-              <Button
-                onClick={handleSubmit(onSubmit)}
-                disabled={isSaving}
-                size="sm"
-              >
-                {isSaving ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Changes
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
-        </div>
-      </motion.div>
-      {/* Profile Form */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.18, duration: 0.45 }}
-        className="relative overflow-hidden glass-card border border-border rounded-2xl p-6 md:p-8 mb-6 md:mb-8 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 shadow-sm"
-      >
-        <div
-          className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 opacity-40 dark:from-primary/10 dark:to-primary/5 pointer-events-none"
-          aria-hidden
-        />
-        <div className="flex items-center gap-3 mb-8">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <User className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl md:text-3xl font-bold text-foreground">
-              Personal{" "}
-              <span className="gradient-text-primary">Information</span>
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Update your account details
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Full Name */}
-          <div className="space-y-2">
-            <Label htmlFor="full_name" className="text-sm font-medium">
-              Full Name
+        <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="full_name" className={FIELD_LABEL}>
+              Full name
             </Label>
-            <Input
-              id="full_name"
-              {...register("full_name")}
-              disabled={!isEditing}
-              className="h-10 disabled:opacity-60"
-              placeholder="Enter your full name"
-            />
-            {errors.full_name && (
-              <p className="text-sm text-destructive">
-                {errors.full_name.message}
-              </p>
-            )}
+            <Input id="full_name" {...register("full_name")} disabled={!isEditing} className={FIELD} placeholder="Your name" />
+            {errors.full_name && <p className={FIELD_ERROR}>{errors.full_name.message}</p>}
           </div>
 
-          {/* Username */}
-          <div className="space-y-2">
-            <Label htmlFor="username" className="text-sm font-medium">
+          <div className="space-y-1.5">
+            <Label htmlFor="username" className={FIELD_LABEL}>
               Username
             </Label>
-            <Input
-              id="username"
-              {...register("username")}
-              disabled={!isEditing}
-              className="h-10 disabled:opacity-60"
-              placeholder="Choose a username"
-            />
-            {errors.username && (
-              <p className="text-sm text-destructive">
-                {errors.username.message}
-              </p>
-            )}
+            <Input id="username" {...register("username")} disabled={!isEditing} className={FIELD} placeholder="Choose a username" />
+            {errors.username && <p className={FIELD_ERROR}>{errors.username.message}</p>}
           </div>
 
-          {/* Email (Read-only) */}
-          <div className="space-y-2">
-            <Label htmlFor="email" className="text-sm font-medium">
-              Email Address
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className={FIELD_LABEL}>
+              Email
             </Label>
-            <Input
-              id="email"
-              value={user.email}
-              disabled
-              className="h-10 bg-muted/50 opacity-60"
-            />
-            <p className="text-xs text-muted-foreground">
-              Email cannot be changed
-            </p>
+            <Input id="email" value={user.email ?? ""} disabled readOnly className={cn(FIELD, "bg-muted")} />
+            <p className="text-data text-muted-foreground">Your email can&apos;t be changed.</p>
           </div>
 
-          {/* Phone */}
-          <div className="space-y-2">
-            <Label htmlFor="phone" className="text-sm font-medium">
-              Phone Number
+          <div className="space-y-1.5">
+            <Label htmlFor="phone" className={FIELD_LABEL}>
+              Phone
             </Label>
             <Input
               id="phone"
+              inputMode="tel"
               {...register("phone", {
                 onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
                   const raw = e.target.value || "";
                   let sanitized = raw.replace(/[^0-9+]/g, "");
-                  // enforce length caps for Pakistan mobile formats
-                  let maxLen = 13; // default (covers +92...)
-                  if (sanitized.startsWith("+")) {
-                    maxLen = 13; // +923XXXXXXXXX
-                  } else if (sanitized.startsWith("0")) {
-                    maxLen = 11; // 03XXXXXXXXX
-                  } else if (sanitized.startsWith("3")) {
-                    maxLen = 10; // 3XXXXXXXXX
-                  }
-                  if (sanitized.length > maxLen)
-                    sanitized = sanitized.slice(0, maxLen);
-                  setValue("phone", sanitized, {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  });
+                  // Length caps for Pakistani mobile formats.
+                  let maxLen = 13; // +923XXXXXXXXX
+                  if (sanitized.startsWith("0")) maxLen = 11; // 03XXXXXXXXX
+                  else if (sanitized.startsWith("3")) maxLen = 10; // 3XXXXXXXXX
+                  if (sanitized.length > maxLen) sanitized = sanitized.slice(0, maxLen);
+                  setValue("phone", sanitized, { shouldValidate: true, shouldDirty: true });
                 },
               })}
               disabled={!isEditing}
-              className="h-10 disabled:opacity-60"
-              placeholder="+92 300 1234567"
+              className={FIELD}
+              placeholder="0300 1234567"
             />
-            {errors.phone && (
-              <p className="text-sm text-destructive">{errors.phone.message}</p>
-            )}
+            {errors.phone && <p className={FIELD_ERROR}>{errors.phone.message}</p>}
           </div>
 
-          {/* Membership Plan (Business Owners Only) */}
           {profile?.role === "business_owner" && (
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="membership_plan" className="text-sm font-medium">
-                Membership Plan
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="membership_plan" className={FIELD_LABEL}>
+                Membership plan
               </Label>
               <Select
                 value={watch("membership_plan") || undefined}
                 onValueChange={(value) => setValue("membership_plan", value)}
                 disabled={!isEditing}
               >
-                <SelectTrigger className="h-10 disabled:opacity-60">
-                  <SelectValue placeholder="Select membership plan" />
+                <SelectTrigger id="membership_plan" className={FIELD}>
+                  <SelectValue placeholder="Pick a plan" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="basic">Basic Plan</SelectItem>
-                  <SelectItem value="premium">Premium Plan</SelectItem>
-                  <SelectItem value="enterprise">Enterprise Plan</SelectItem>
+                  <SelectItem value="basic">Basic</SelectItem>
+                  <SelectItem value="premium">Premium</SelectItem>
+                  <SelectItem value="enterprise">Enterprise</SelectItem>
                 </SelectContent>
               </Select>
-              {errors.membership_plan && (
-                <p className="text-sm text-destructive">
-                  {errors.membership_plan.message}
-                </p>
-              )}
+              {errors.membership_plan && <p className={FIELD_ERROR}>{errors.membership_plan.message}</p>}
             </div>
           )}
 
-          {/* Organizer-Specific Fields */}
           {profile?.role === "organizer" && (
             <>
-              <div className="space-y-2 md:col-span-2">
-                <Label
-                  htmlFor="organizer_company"
-                  className="text-sm font-medium"
-                >
-                  Company/Organization Name
+              <div className="space-y-1.5 md:col-span-2">
+                <Label htmlFor="organizer_company" className={FIELD_LABEL}>
+                  Company or organisation
                 </Label>
                 <Input
                   id="organizer_company"
                   {...register("organizer_company")}
                   disabled={!isEditing}
-                  className="h-10 disabled:opacity-60"
-                  placeholder="Your company or organization name"
+                  className={FIELD}
+                  placeholder="Your company or organisation name"
                   maxLength={100}
                 />
-                {errors.organizer_company && (
-                  <p className="text-sm text-destructive">
-                    {errors.organizer_company.message}
-                  </p>
-                )}
+                {errors.organizer_company && <p className={FIELD_ERROR}>{errors.organizer_company.message}</p>}
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label
-                  htmlFor="organizer_website"
-                  className="text-sm font-medium"
-                >
-                  Website URL
+              <div className="space-y-1.5 md:col-span-2">
+                <Label htmlFor="organizer_website" className={FIELD_LABEL}>
+                  Website
                 </Label>
                 <Input
                   id="organizer_website"
                   {...register("organizer_website")}
                   disabled={!isEditing}
-                  className="h-10 disabled:opacity-60"
+                  className={FIELD}
                   placeholder="https://yourwebsite.com"
                   type="url"
                 />
-                {errors.organizer_website && (
-                  <p className="text-sm text-destructive">
-                    {errors.organizer_website.message}
-                  </p>
-                )}
+                {errors.organizer_website && <p className={FIELD_ERROR}>{errors.organizer_website.message}</p>}
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="organizer_bio" className="text-sm font-medium">
-                  Bio/About
+              <div className="space-y-1.5 md:col-span-2">
+                <Label htmlFor="organizer_bio" className={FIELD_LABEL}>
+                  About
                 </Label>
                 <textarea
                   id="organizer_bio"
                   {...register("organizer_bio")}
                   disabled={!isEditing}
-                  className="w-full min-h-[100px] px-3 py-2 rounded-md border border-input bg-background disabled:opacity-60 disabled:cursor-not-allowed resize-y"
-                  placeholder="Tell people about yourself and your events (max 500 characters)"
+                  className="min-h-[100px] w-full resize-y rounded-control border border-input bg-background px-3 py-2 text-small focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  placeholder="Tell people about you and your events"
                   maxLength={500}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {watch("organizer_bio")?.length || 0}/500 characters
-                </p>
-                {errors.organizer_bio && (
-                  <p className="text-sm text-destructive">
-                    {errors.organizer_bio.message}
-                  </p>
-                )}
+                <p className="text-data text-muted-foreground">{watch("organizer_bio")?.length || 0}/500</p>
+                {errors.organizer_bio && <p className={FIELD_ERROR}>{errors.organizer_bio.message}</p>}
               </div>
             </>
           )}
         </div>
-      </motion.div>
 
-      {/* Security Section */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.24, duration: 0.45 }}
-        className="relative overflow-hidden glass-card border border-border rounded-2xl p-8 shadow-sm mt-6"
-      >
-        <div
-          className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 opacity-40 dark:from-primary/10 dark:to-primary/5 pointer-events-none"
-          aria-hidden
-        />
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-            <Lock className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl md:text-3xl font-bold text-foreground">
-              <span className="gradient-text-primary">Security</span>
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Manage your account security
-            </p>
-          </div>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <button type="submit" disabled={isSaving || isUploading} className={PRIMARY_BUTTON}>
+            {isSaving ? "Saving…" : "Save changes"}
+          </button>
+          <Link href="/dashboard" className={QUIET_BUTTON}>
+            Cancel
+          </Link>
         </div>
+      </form>
 
-        <Button
-          onClick={() => setShowPasswordForm(!showPasswordForm)}
-          variant="outline"
-          className="w-full md:w-auto"
-        >
-          <Lock className="w-4 h-4 mr-2" />
-          Change Password
-        </Button>
-        {showPasswordForm && (
-          <form
-            onSubmit={handlePasswordChange}
-            className="mt-4 space-y-3 border-t border-border/20 pt-4"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-1">
-                <Label className="text-sm font-medium">Current password</Label>
-              </div>
-              <div className="md:col-span-2">
-                <div className="relative mt-2">
-                  <Input
-                    type={showCurrentPassword ? "text" : "password"}
-                    {...register("current_password")}
-                    className="w-full"
-                    aria-label="Current password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                    aria-label={
-                      showCurrentPassword
-                        ? "Hide current password"
-                        : "Show current password"
-                    }
-                  >
-                    {showCurrentPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                  {errors.current_password && (
-                    <p className="text-sm text-destructive mt-2">
-                      {errors.current_password.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
+      <section aria-labelledby="profile-password" className="mt-12 border-t border-border pt-7">
+        <AccountSectionTitle>
+          <span id="profile-password">Password</span>
+        </AccountSectionTitle>
+        {!showPasswordForm ? (
+          <button type="button" onClick={() => setShowPasswordForm(true)} className={QUIET_BUTTON}>
+            Change password
+          </button>
+        ) : (
+          <form onSubmit={handlePasswordChange} className="space-y-4" noValidate>
+            <PasswordField
+              id="current_password"
+              label="Current password"
+              shown={showCurrentPassword}
+              onToggle={() => setShowCurrentPassword((s) => !s)}
+              error={errors.current_password?.message}
+            >
+              <Input
+                id="current_password"
+                type={showCurrentPassword ? "text" : "password"}
+                autoComplete="current-password"
+                {...register("current_password")}
+                className={cn(FIELD, "pr-11")}
+              />
+            </PasswordField>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-1">
-                <Label className="text-sm font-medium">New password</Label>
-              </div>
-              <div className="md:col-span-2">
-                <div className="relative mt-2">
-                  <Input
-                    type={showNewPassword ? "text" : "password"}
-                    {...register("new_password")}
-                    className="w-full"
-                    aria-label="New password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                    aria-label={
-                      showNewPassword
-                        ? "Hide new password"
-                        : "Show new password"
-                    }
-                  >
-                    {showNewPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-                {/* Strength meter directly under New password input */}
-                {watch("new_password") &&
-                  (() => {
-                    const pw = watch("new_password") || "";
-                    const score = ((): number => {
-                      let s = 0;
-                      if (pw.length >= 8) s += 1;
-                      if (/[0-9]/.test(pw)) s += 1;
-                      if (/[A-Z]/.test(pw)) s += 1;
-                      if (/[^A-Za-z0-9]/.test(pw)) s += 1;
-                      return s;
-                    })();
-                    const label =
-                      score >= 4
-                        ? "Very strong"
-                        : score === 3
-                          ? "Strong"
-                          : score === 2
-                            ? "Medium"
-                            : "Weak";
-                    return (
-                      <div className="mt-2">
-                        <div className="h-2 w-full bg-muted/20 rounded overflow-hidden">
-                          <div
-                            className={`h-full rounded transition-all duration-200 ${
-                              score <= 1
-                                ? "bg-red-500"
-                                : score === 2
-                                  ? "bg-amber-400"
-                                  : score === 3
-                                    ? "bg-green-400"
-                                    : "bg-green-600"
-                            }`}
-                            style={{ width: `${(score / 4) * 100}%` }}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {label}
-                        </p>
-                        {errors.new_password && (
-                          <p className="text-sm text-destructive">
-                            {errors.new_password.message}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-1">
-                <Label className="text-sm font-medium">
-                  Confirm new password
-                </Label>
-              </div>
-              <div className="md:col-span-2">
-                <div className="relative mt-2">
-                  <Input
-                    type={showConfirmPassword ? "text" : "password"}
-                    {...register("confirm_password")}
-                    className="w-full"
-                    aria-label="Confirm new password"
-                  />
-                  {errors.confirm_password && (
-                    <p className="text-sm text-destructive mt-2">
-                      {errors.confirm_password.message}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                    aria-label={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => handleSubmit(onSubmit)()}
-                className="px-3 py-1.5 md:px-4 md:py-2 rounded-md bg-primary text-primary-foreground font-semibold shadow"
+            <div className="space-y-1.5">
+              <PasswordField
+                id="new_password"
+                label="New password"
+                shown={showNewPassword}
+                onToggle={() => setShowNewPassword((s) => !s)}
+                error={errors.new_password?.message}
               >
-                Update password
+                <Input
+                  id="new_password"
+                  type={showNewPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  {...register("new_password")}
+                  className={cn(FIELD, "pr-11")}
+                />
+              </PasswordField>
+              {newPassword && (
+                <div className="flex items-center gap-3">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                    <span
+                      className={cn("block h-full rounded-full", strength <= 1 ? "bg-destructive" : "bg-foreground")}
+                      style={{ width: `${(strength / 4) * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-20 text-right text-data text-muted-foreground">{strengthLabel}</span>
+                </div>
+              )}
+            </div>
+
+            <PasswordField
+              id="confirm_password"
+              label="Confirm new password"
+              shown={showConfirmPassword}
+              onToggle={() => setShowConfirmPassword((s) => !s)}
+              error={errors.confirm_password?.message}
+            >
+              <Input
+                id="confirm_password"
+                type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
+                {...register("confirm_password")}
+                className={cn(FIELD, "pr-11")}
+              />
+            </PasswordField>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button type="submit" disabled={isSaving} className={PRIMARY_BUTTON}>
+                {isSaving ? "Updating…" : "Update password"}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPasswordForm(false);
-                  // clear password fields
-                  setValue("current_password", null);
-                  setValue("new_password", null);
-                  setValue("confirm_password", null);
-                }}
-                className="px-3 py-1.5 md:px-4 md:py-2 rounded-md border"
-              >
+              <button type="button" onClick={closePasswordForm} className={QUIET_BUTTON}>
                 Cancel
               </button>
             </div>
           </form>
         )}
-      </motion.div>
+      </section>
 
-      {/* Danger Zone */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.28, duration: 0.45 }}
-        className="glass-card border border-destructive/30 rounded-2xl p-8 shadow-sm mt-6"
-      >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center">
-            <AlertTriangle className="w-5 h-5 text-destructive" />
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl md:text-3xl font-bold text-destructive">
-              Danger Zone
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Permanently delete your account and personal information.
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="destructive"
+      <section aria-labelledby="profile-delete" className="mt-12 border-t border-border pt-7">
+        <AccountSectionTitle>
+          <span id="profile-delete">Delete account</span>
+        </AccountSectionTitle>
+        <p className="-mt-1 mb-4 max-w-md text-small text-muted-foreground">
+          Permanently delete your account and personal information.
+        </p>
+        <button
+          type="button"
           onClick={() => setShowDeleteDialog(true)}
-          className="w-full md:w-auto"
+          className={cn(QUIET_BUTTON, "border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground")}
         >
-          Delete Account
-        </Button>
-      </motion.div>
+          Delete account
+        </button>
+      </section>
 
-      <DeleteAccountDialog
-        isOpen={showDeleteDialog}
-        onClose={() => setShowDeleteDialog(false)}
-      />
-
-      {/* bottom spacer so form doesn't touch footer/newsletter */}
-      <div className="h-24 md:h-40" aria-hidden />
-    </>
+      <DeleteAccountDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)} />
+    </div>
   );
 }
