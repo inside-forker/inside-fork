@@ -45,6 +45,13 @@ export interface SavedCard {
   image: string | null;
 }
 
+/** A card product a bank offers (`card_variants`), for the Card filter. */
+export interface BankCard {
+  id: number;
+  bankId: number;
+  name: string;
+}
+
 /** A catalog deal with everything the filters and grouping need, worked out once. */
 export interface Prepared {
   deal: MobileDealPreviewDTO;
@@ -115,6 +122,49 @@ function matchCards(deal: MobileDealPreviewDTO, cards: SavedCard[]): SavedCard[]
   if (deal.bankId != null) bankIds.add(deal.bankId);
   for (const m of deal.cardMatches) if (Number.isFinite(m.bankId)) bankIds.add(m.bankId);
   return cards.filter((c) => bankIds.has(c.bankId));
+}
+
+function normalizeCardLabel(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Whether one card product (picked under a bank in the Card filter) gets a
+ * deal. Same rules as the app's `dealMatchesCardFilter`: the exact product,
+ * else a bank-wide offer from its bank, else a card named the same. Many
+ * imported deals name cards whose ids never mapped onto `card_variants`.
+ */
+function dealMatchesBankCard(deal: MobileDealPreviewDTO, card: BankCard): boolean {
+  if (deal.cardMatches.some((m) => m.cardVariantId === card.id)) return true;
+  const want = normalizeCardLabel(card.name);
+  const dealBank = deal.bankId ?? deal.cardMatches.find((m) => m.bankId > 0)?.bankId ?? null;
+  if (dealBank === card.bankId) {
+    const placeholdersOnly =
+      deal.cardMatches.length === 0 || deal.cardMatches.every((m) => !m.cardVariantId || m.cardVariantId <= 0);
+    if (deal.matchByBank || placeholdersOnly) return true;
+    if (
+      deal.cardMatches.some((m) => {
+        if (m.bankId !== card.bankId) return false;
+        const have = normalizeCardLabel(m.label);
+        return have.includes(want) || want.includes(have);
+      })
+    ) {
+      return true;
+    }
+  }
+  return deal.cardMatches.some((m) => normalizeCardLabel(m.label) === want);
+}
+
+/** "Bank Alfalah Visa Platinum Credit Card" under Bank Alfalah → "Visa Platinum Credit". */
+function bankCardLabel(card: BankCard, bank: DiscountBank | undefined): string {
+  let name = card.name.replace(/\s+card$/i, "").trim();
+  for (const prefix of bank ? [bank.name, bank.short] : []) {
+    if (name.toLowerCase().startsWith(`${prefix.toLowerCase()} `)) {
+      name = name.slice(prefix.length).trim();
+      break;
+    }
+  }
+  return name || card.name;
 }
 
 /** "Meezan Platinum Visa Debit Card" → "Meezan Platinum Visa". */
@@ -307,6 +357,8 @@ function compareItems(photoFirst: boolean) {
 export interface ComputeDiscountsInput {
   list: Prepared[];
   banks: DiscountBank[];
+  /** Card products, needed only when a bank is picked. */
+  bankCards?: BankCard[];
   savedCards: SavedCard[];
   signedIn: boolean;
   stats: { offers: number; banks: number };
@@ -318,7 +370,7 @@ export interface ComputeDiscountsInput {
 }
 
 /** The tab and deals in scope for a view, and its filters as predicates. */
-function scopeFor({ list, banks, savedCards, view }: ComputeDiscountsInput) {
+function scopeFor({ list, banks, bankCards = [], savedCards, view }: ComputeDiscountsInput) {
   const bankById = new Map(banks.map((b) => [b.id, b]));
   const tab: DiscountTab = savedCards.length > 0 && view.tab !== "all" ? "for-you" : "all";
   const card =
@@ -344,21 +396,25 @@ function scopeFor({ list, banks, savedCards, view }: ComputeDiscountsInput) {
 
   const q = sanitizeSearchTerm(view.filters.search).toLowerCase();
   const bank = tab === "all" && view.filters.bank ? Number(view.filters.bank) : null;
+  const cardsOfBank = bank == null ? [] : bankCards.filter((c) => c.bankId === bank);
+  const bankCard =
+    view.filters.card != null ? (cardsOfBank.find((c) => c.id === Number(view.filters.card)) ?? null) : null;
   const { category, area } = view.filters;
   const by = {
     search: (p: Prepared) => !q || p.text.includes(q),
     bank: (p: Prepared) => bank == null || p.banks.includes(bank),
+    card: (p: Prepared) => bankCard == null || dealMatchesBankCard(p.deal, bankCard),
     category: (p: Prepared) => !category || p.deal.category === category,
     area: (p: Prepared) => !area || p.area === area,
   };
-  const matches = (p: Prepared) => by.search(p) && by.bank(p) && by.category(p) && by.area(p);
+  const matches = (p: Prepared) => by.search(p) && by.bank(p) && by.card(p) && by.category(p) && by.area(p);
 
-  return { bankById, tab, card, scope, ctx: { matched, scopeCards, bankById }, by, matches };
+  return { bankById, tab, card, cardsOfBank, scope, ctx: { matched, scopeCards, bankById }, by, matches };
 }
 
 export function computeDiscounts(input: ComputeDiscountsInput): DiscountsResult {
   const { list, savedCards, signedIn, stats, view, page = 1, pageTier = null } = input;
-  const { bankById, tab, card, scope, ctx, by, matches } = scopeFor(input);
+  const { bankById, tab, card, cardsOfBank, scope, ctx, by, matches } = scopeFor(input);
 
   // Wallet counts, before filters.
   const perCard = new Map<number, Set<string>>(savedCards.map((c) => [c.id, new Set<string>()]));
@@ -408,18 +464,30 @@ export function computeDiscounts(input: ComputeDiscountsInput): DiscountsResult 
             (v) => bankById.get(Number(v))?.name ?? null,
           )
         : { anyCount: 0, options: [] },
+    card:
+      cardsOfBank.length > 0
+        ? menuFor(
+            scope.filter((p) => by.search(p) && by.bank(p) && by.category(p) && by.area(p)),
+            (p) => cardsOfBank.filter((c) => dealMatchesBankCard(p.deal, c)).map((c) => String(c.id)),
+            (v) => {
+              const c = cardsOfBank.find((x) => String(x.id) === v);
+              return c ? bankCardLabel(c, bankById.get(c.bankId)) : null;
+            },
+          )
+        : { anyCount: 0, options: [] },
     category: menuFor(
-      scope.filter((p) => by.search(p) && by.bank(p) && by.area(p)),
+      scope.filter((p) => by.search(p) && by.bank(p) && by.card(p) && by.area(p)),
       (p) => [p.deal.category],
       (v) => DISCOUNT_CATEGORIES.find((c) => c.value === v)?.label ?? null,
     ),
     area: menuFor(
-      scope.filter((p) => by.search(p) && by.bank(p) && by.category(p)),
+      scope.filter((p) => by.search(p) && by.bank(p) && by.card(p) && by.category(p)),
       (p) => [p.area],
       (v) => v,
     ),
   };
   menus.bank.options.sort((a, b) => a.label.localeCompare(b.label));
+  menus.card.options.sort((a, b) => a.label.localeCompare(b.label));
   menus.category.options.sort(
     (a, b) =>
       DISCOUNT_CATEGORIES.findIndex((c) => c.value === a.value) -

@@ -172,7 +172,7 @@ export function DiscountsBrowser({
   };
 
   const showForYou = (card: number | null) =>
-    setView((v) => ({ ...v, tab: "for-you", card, tier: null, filters: { ...v.filters, bank: null } }));
+    setView((v) => ({ ...v, tab: "for-you", card, tier: null, filters: { ...v.filters, bank: null, card: null } }));
 
   const showAll = () => setView((v) => ({ ...v, tab: "all", card: null, tier: null }));
 
@@ -219,7 +219,11 @@ export function DiscountsBrowser({
 
 
   const filtersActive = Boolean(
-    view.filters.search.trim() || view.filters.bank || view.filters.category || view.filters.area,
+    view.filters.search.trim() ||
+      view.filters.bank ||
+      view.filters.card ||
+      view.filters.category ||
+      view.filters.area,
   );
   const total = data.half.count + data.forty.count + data.rest.count;
 
@@ -232,6 +236,19 @@ export function DiscountsBrowser({
             anyLabel: "All banks",
             menu: data.menus.bank,
             label: (v: string) => bankLookup.get(Number(v))?.name ?? "Bank",
+            align: "start" as const,
+          },
+        ]
+      : []),
+    // Once a bank is picked, narrow it to one of its cards.
+    ...(data.tab === "all" && view.filters.bank && (data.menus.card.options.length > 0 || view.filters.card)
+      ? [
+          {
+            key: "card" as const,
+            title: "Card",
+            anyLabel: "All cards",
+            menu: data.menus.card,
+            label: () => "Card",
             align: "start" as const,
           },
         ]
@@ -290,7 +307,10 @@ export function DiscountsBrowser({
             anyCount={m.menu.anyCount}
             value={view.filters[m.key]}
             options={menuOptions(m.menu, view.filters[m.key], m.label)}
-            onChange={(value) => setFilters({ [m.key]: value } as Partial<DiscountFilters>)}
+            onChange={(value) =>
+              // A new bank has other cards.
+              setFilters(m.key === "bank" ? { bank: value, card: null } : ({ [m.key]: value } as Partial<DiscountFilters>))
+            }
             align={m.align}
           />
         ))}

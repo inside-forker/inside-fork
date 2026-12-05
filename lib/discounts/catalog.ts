@@ -13,6 +13,7 @@ import {
   computeDiscounts,
   prepareDeal,
   type ComputeDiscountsInput,
+  type BankCard,
   type Prepared,
   type SavedCard,
 } from "@/lib/discounts/compute";
@@ -30,6 +31,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 let preparedCache: { compiledAt: number; list: Prepared[]; offers: number; banks: number } | null =
   null;
 let banksCache: { at: number; banks: DiscountBank[] } | null = null;
+let bankCardsCache: { at: number; cards: BankCard[] } | null = null;
 
 async function getPrepared() {
   const catalog = await getCompiledCatalog();
@@ -52,6 +54,23 @@ async function getBanks(): Promise<DiscountBank[]> {
   }));
   banksCache = { at: Date.now(), banks };
   return banks;
+}
+
+/** Every active card product, for the Card filter under a picked bank. */
+async function getBankCards(): Promise<BankCard[]> {
+  if (bankCardsCache && Date.now() - bankCardsCache.at < CACHE_TTL_MS) return bankCardsCache.cards;
+  const { rows } = await query(
+    `SELECT id, bank_id, card_name FROM card_variants
+     WHERE is_active = true
+     ORDER BY card_tier ASC, card_name ASC`,
+  );
+  const cards = rows.map((r) => ({
+    id: Number(r.id),
+    bankId: Number(r.bank_id),
+    name: String(r.card_name ?? "Card"),
+  }));
+  bankCardsCache = { at: Date.now(), cards };
+  return cards;
 }
 
 async function getSavedCards(userId: string): Promise<SavedCard[]> {
@@ -88,14 +107,16 @@ async function computeInput(
   view: DiscountView,
   { userId, page = 1, pageTier = null }: LoadDiscountsOptions,
 ): Promise<ComputeDiscountsInput> {
-  const [prepared, banks, savedCards] = await Promise.all([
+  const [prepared, banks, bankCards, savedCards] = await Promise.all([
     getPrepared(),
     getBanks(),
+    view.filters.bank ? getBankCards() : Promise.resolve([] as BankCard[]),
     userId ? getSavedCards(userId) : Promise.resolve([] as SavedCard[]),
   ]);
   return {
     list: prepared.list,
     banks,
+    bankCards,
     savedCards,
     signedIn: Boolean(userId),
     stats: { offers: prepared.offers, banks: prepared.banks },

@@ -13,6 +13,8 @@ export interface DiscountFilters {
   search: string;
   /** Bank id. Only applies on the All tab; on For you the cards decide. */
   bank: string | null;
+  /** Card product id (`card_variants.id`) within the picked bank. Needs `bank`. */
+  card: string | null;
   category: string | null;
   area: string | null;
 }
@@ -30,6 +32,7 @@ export interface DiscountView {
 export const NO_DISCOUNT_FILTERS: DiscountFilters = {
   search: "",
   bank: null,
+  card: null,
   category: null,
   area: null,
 };
@@ -133,6 +136,8 @@ export interface DiscountsResult {
   rest: DiscountSection;
   menus: {
     bank: DiscountMenu;
+    /** The picked bank's cards; empty until a bank is picked. */
+    card: DiscountMenu;
     category: DiscountMenu;
     area: DiscountMenu;
   };
@@ -164,12 +169,13 @@ function first(value: string | string[] | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-/** Reads the page or API query (`tab`, `card`, `tier`, `q`, `bank`, `category`, `area`). */
+/** Reads the page or API query (`tab`, `card`, `tier`, `q`, `bank`, `bankCard`, `category`, `area`). */
 export function parseDiscountView(params: RawParams): DiscountView {
   const tab = first(params.tab);
   const card = first(params.card);
   const tier = first(params.tier);
   const bank = first(params.bank);
+  const bankCard = first(params.bankCard);
   const category = first(params.category);
   return {
     tab: tab && (TABS as string[]).includes(tab) ? (tab as DiscountTab) : null,
@@ -178,6 +184,7 @@ export function parseDiscountView(params: RawParams): DiscountView {
     filters: {
       search: (first(params.q) ?? "").slice(0, 80),
       bank: bank && /^\d+$/.test(bank) ? bank : null,
+      card: bank && bankCard && /^\d+$/.test(bankCard) ? bankCard : null,
       category:
         category && DISCOUNT_CATEGORIES.some((c) => c.value === category) ? category : null,
       area: first(params.area)?.slice(0, 40) ?? null,
@@ -193,6 +200,7 @@ export function discountViewToQuery(view: DiscountView, extra: Record<string, st
   if (view.tier) params.set("tier", view.tier);
   if (view.filters.search.trim()) params.set("q", view.filters.search.trim());
   if (view.filters.bank) params.set("bank", view.filters.bank);
+  if (view.filters.bank && view.filters.card) params.set("bankCard", view.filters.card);
   if (view.filters.category) params.set("category", view.filters.category);
   if (view.filters.area) params.set("area", view.filters.area);
   for (const [k, v] of Object.entries(extra)) params.set(k, v);
