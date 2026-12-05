@@ -23,6 +23,7 @@ export function ConditionalLayout({
     pathname.includes("/login") ||
     pathname.includes("/signup") ||
     pathname.startsWith("/verify-otp") ||
+    pathname.startsWith("/verify-email") ||
     pathname.includes("/forgot-password") ||
     pathname.includes("/reset-password");
 

@@ -40,8 +40,9 @@ function HostingCard({ className }: { className?: string }) {
 }
 
 /**
- * "What's on", on ink: the next event large with its details and Get tickets,
- * the two after it as whole banners, and a note for organizers.
+ * "What's on", on ink. Desktop: the next event large with its details and Get
+ * tickets, the two after it as whole banners, and a note for organizers.
+ * Phones: just the three banners, the details on the image.
  */
 export function LandingEvents({ events, today }: { events: EventListItem[]; today: KarachiToday }) {
   if (events.length === 0) return null;
@@ -62,8 +63,17 @@ export function LandingEvents({ events, today }: { events: EventListItem[]; toda
           action={{ href: "/events", label: "All events" }}
         />
 
-        <div className="flex flex-col gap-[22px] lg:flex-row lg:flex-wrap lg:gap-8">
-          <article className="min-w-0 lg:flex-[7_1_520px]">
+        <div className="flex flex-col gap-3.5 lg:flex-row lg:flex-wrap lg:gap-8">
+          <EventBannerCard
+            href={`/events/${feature.slug}`}
+            name={feature.name}
+            dateLabel={feature.dateLabel}
+            priceLabel={feature.priceLabel}
+            banner={feature.banner}
+            sizes="100vw"
+            className="lg:hidden"
+          />
+          <article className="hidden min-w-0 lg:block lg:flex-[7_1_520px]">
             <Link href={`/events/${feature.slug}`} className="block overflow-hidden rounded-media bg-muted lg:rounded-container">
               <Image
                 src={banner?.url ?? "/assets/karachi-bg.webp"}
@@ -107,7 +117,7 @@ export function LandingEvents({ events, today }: { events: EventListItem[]; toda
             {rest.length > 0 && <HostingCard className="mt-8 hidden lg:flex" />}
           </article>
 
-          <div className="flex min-w-0 flex-col gap-3.5 lg:flex-[5_1_380px] lg:gap-7">
+          <div className={cn("min-w-0 flex-col gap-3.5 lg:flex lg:flex-[5_1_380px] lg:gap-7", rest.length > 0 ? "flex" : "hidden")}>
             {rest.slice(0, 2).map((e) => (
               <EventBannerCard
                 key={e.id}
@@ -119,8 +129,8 @@ export function LandingEvents({ events, today }: { events: EventListItem[]; toda
                 sizes="(min-width: 1024px) 480px, 100vw"
               />
             ))}
-            {/* With banners beside the feature, the note moves under it on desktop to even the columns. */}
-            <HostingCard className={rest.length > 0 ? "mt-1.5 lg:hidden" : "mt-1.5 lg:mt-0 lg:flex-1"} />
+            {/* Desktop only: under the feature when there are banners beside it, to even the columns. */}
+            {rest.length === 0 && <HostingCard className="hidden lg:flex lg:flex-1" />}
           </div>
         </div>
       </Container>
