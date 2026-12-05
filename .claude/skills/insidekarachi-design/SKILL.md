@@ -98,7 +98,7 @@ Section tones re-map the theme tokens inside their band (`.ds-tone-*` in `global
 | Token | Classes |
 |---|---|
 | Type scale | `text-display-xl`, `text-display-lg`, `text-display-md` (fluid), `text-title`, `text-body-lg`, `text-body`, `text-small`, `text-label`. `text-data` is the admin table size. |
-| Fonts | `font-sans` (Inter) on new and revamped pages. `font-display`, `font-ui` and `font-mono-label` stay only where they already are (the shared header, footer and invite pages). |
+| Fonts | `font-sans` (Inter) on new and revamped pages. `font-display`, `font-ui` and `font-mono-label` stay only where they already are (the shared header and invite pages). The footer is Inter since 2026-12-05. |
 | Radius | `rounded-control` (8px, buttons and inputs) < `rounded-media` (16px, images and cards) < `rounded-container` (24px, large panels) |
 | Shadow | `shadow-overlay` only, for menus, popovers and dialogs |
 | Motion | `duration-fast` (150ms), `duration-base` (300ms), `duration-slow` (600ms), `ease-standard`. For framer-motion: `ease`, `duration`, `transition`, `revealVariants`, `revealViewport` from `@/lib/motion`. |
@@ -157,7 +157,7 @@ Use Inter (`font-sans`) only, as in the mobile app.
 
 Use the repo's type scale (`text-display-*`, `text-title`, `text-body*`, `text-small`, `text-label`) where it fits. Don't invent a new size for each element.
 
-Fraunces (`font-display`), Instrument Sans (`font-ui`) and IBM Plex Mono (`font-mono-label`) came from the INSID-244 foundation and are still on the shared header, footer and invite pages.
+Fraunces (`font-display`), Instrument Sans (`font-ui`) and IBM Plex Mono (`font-mono-label`) came from the INSID-244 foundation and are still on the shared header and invite pages. The client asked for the footer to be Inter (2026-12-05, INSID-298).
 - Don't use them on new or revamped pages.
 - Don't switch those shared pieces to Inter as a side effect of other work. Ask the client first.
 

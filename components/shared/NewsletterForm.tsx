@@ -107,7 +107,7 @@ export function NewsletterForm({
               type="email"
               placeholder="Your email address"
               aria-label="Email address"
-              className="h-11 rounded-control border-border bg-background pl-9 font-ui text-body text-foreground placeholder:text-muted-foreground md:text-small"
+              className="h-11 rounded-control border-border bg-background pl-9 font-sans text-body text-foreground placeholder:text-muted-foreground md:text-small"
               onFocus={preloadRecaptcha}
             />
             {/* Honeypot field - hidden from users */}
@@ -122,7 +122,7 @@ export function NewsletterForm({
           </div>
           <Button
             type="submit"
-            className="h-11 rounded-control bg-primary px-5 font-ui text-small font-medium text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary/90"
+            className="h-11 rounded-control bg-primary px-5 font-sans text-small font-medium text-primary-foreground transition-colors duration-fast ease-standard hover:bg-primary/90"
           >
             {buttonLabel}
           </Button>

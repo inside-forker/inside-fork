@@ -98,12 +98,12 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
                   className="h-10 w-auto object-contain"
                 />
               </Link>
-              <p className="mt-4 max-w-sm font-ui text-body text-muted-foreground">
+              <p className="mt-4 max-w-sm font-sans text-body text-muted-foreground">
                 The definitive guide to unlocking the best experiences in Karachi.
               </p>
 
               <div className="mt-10 max-w-md">
-                <Heading as="h2" variant="title">
+                <Heading as="h2" variant="title" className="font-sans font-bold tracking-tight">
                   Become an Insider
                 </Heading>
                 <NewsletterForm
@@ -135,7 +135,7 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
             <div className="grid gap-10 sm:grid-cols-3 md:col-span-7">
               {footerLinks.map((group) => (
                 <div key={group.title}>
-                  <Heading as="h2" variant="title" className="text-body-lg">
+                  <Heading as="h2" variant="title" className="font-sans font-bold tracking-tight text-body-lg">
                     {group.title}
                   </Heading>
                   <ul className="mt-3 md:mt-4 md:space-y-1">
@@ -143,7 +143,7 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
                       <li key={link.name}>
                         <Link
                           href={link.href}
-                          className={`flex min-h-11 items-center font-ui text-small text-muted-foreground transition-colors duration-fast ease-standard hover:text-foreground md:min-h-0 md:py-1 ${focusRing}`}
+                          className={`flex min-h-11 items-center font-sans text-small text-muted-foreground transition-colors duration-fast ease-standard hover:text-foreground md:min-h-0 md:py-1 ${focusRing}`}
                         >
                           {link.name}
                         </Link>
@@ -156,7 +156,7 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
           </div>
 
           {/* Bottom bar: the only divider */}
-          <div className="mt-12 flex flex-col gap-1 border-t border-border pt-6 font-ui text-small text-muted-foreground sm:flex-row sm:justify-between">
+          <div className="mt-12 flex flex-col gap-1 border-t border-border pt-6 font-sans text-small text-muted-foreground sm:flex-row sm:justify-between">
             <p>
               © <CurrentYear /> Inside Karachi. All Rights Reserved.
             </p>
