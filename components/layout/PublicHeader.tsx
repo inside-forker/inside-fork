@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSearch } from "@/hooks/useSearch";
@@ -86,6 +86,58 @@ function HeaderNav() {
         );
       })}
     </nav>
+  );
+}
+
+// Phone tab pages: everything else gets a back button in the header.
+const TAB_PATHS = ["/", "/events", "/discounts"];
+
+// Where back goes when the visitor landed here straight from outside the site.
+function parentOf(pathname: string) {
+  if (pathname.startsWith("/events/")) return "/events";
+  if (pathname.startsWith("/discounts/")) return "/discounts";
+  if (pathname.startsWith("/listing/") || pathname.startsWith("/listings/")) return "/listings";
+  return "/";
+}
+
+/**
+ * Phone back button for pages that aren't a bottom-bar tab. Goes to the
+ * previous page if the visitor came from inside the site, otherwise to the
+ * page's parent, so a deep link never sends them off the site.
+ */
+function HeaderBack() {
+  const pathname = usePathname() ?? "";
+  const router = useRouter();
+  const firstPath = React.useRef(pathname);
+  const movedInSite = React.useRef(false);
+
+  React.useEffect(() => {
+    if (pathname !== firstPath.current) movedInSite.current = true;
+  }, [pathname]);
+
+  if (TAB_PATHS.includes(pathname)) return null;
+
+  const goBack = () => {
+    const cameFromSite =
+      movedInSite.current ||
+      (typeof document !== "undefined" &&
+        document.referrer.startsWith(window.location.origin));
+    if (cameFromSite && window.history.length > 1) router.back();
+    else router.push(parentOf(pathname));
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={goBack}
+      aria-label="Go back"
+      className={cn(
+        "-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-control text-foreground transition-colors duration-fast ease-standard hover:bg-muted active:opacity-70",
+        focusRing,
+      )}
+    >
+      <ArrowLeft className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -207,9 +259,13 @@ export function PublicHeader({
       className="fixed inset-x-0 top-0 z-40 h-20 border-b border-border bg-background"
     >
       <Container className="h-full">
-        {/* Phones: logo left, actions right. The bottom bar is the phone menu. */}
+        {/* Phones: back (off the tab pages) and logo left, actions right. The
+            bottom bar is the phone menu. */}
         <div className="flex h-full items-center justify-between md:hidden">
-          <HeaderLogo />
+          <div className="flex min-w-0 items-center gap-1">
+            <HeaderBack />
+            <HeaderLogo />
+          </div>
 
           <div className="flex items-center gap-1">
             {isSuperAdmin && <SecurityAlertsBadge />}
