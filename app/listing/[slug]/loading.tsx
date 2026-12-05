@@ -1,118 +1,51 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Section } from "@/components/ds";
 
+const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
+
+/** The place page's shape while it loads: title and photos, the ink band, offers. */
 export default function ListingLoading() {
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Skeleton */}
-      <div className="relative w-full h-[60vh] md:h-[70vh] lg:h-[80vh] overflow-hidden">
-        <Skeleton className="absolute inset-0" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-        
-        {/* Hero Content */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-12">
-          <div className="container mx-auto">
-            <div className="max-w-4xl space-y-4">
-              <Skeleton className="h-8 w-32 bg-muted/60" />
-              <Skeleton className="h-12 md:h-16 w-full max-w-2xl bg-muted/60" />
-              <Skeleton className="h-6 w-3/4 bg-muted/60" />
-              <div className="flex flex-wrap gap-3 mt-4">
-                <Skeleton className="h-10 w-24 bg-muted/60" />
-                <Skeleton className="h-10 w-28 bg-muted/60" />
-                <Skeleton className="h-10 w-32 bg-muted/60" />
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-background" aria-busy="true" aria-label="Loading place">
+      <div className={`${WRAP} pt-3 lg:pt-6`}>
+        <span className="block h-5 w-28 rounded-control bg-muted lg:w-64" />
+        <span className="mt-3 block h-9 w-48 rounded-control bg-muted lg:h-11 lg:w-80" />
+        <span className="mt-2 block h-5 w-56 rounded-control bg-muted" />
+        <div className="mt-4 flex gap-2 lg:hidden">
+          <span className="h-[46px] flex-1 rounded-full bg-muted" />
+          <span className="h-[46px] w-[46px] rounded-full bg-muted" />
+          <span className="h-[46px] w-[46px] rounded-full bg-muted" />
+        </div>
+        <div className="mt-4 flex gap-2 overflow-hidden lg:mt-5 lg:grid lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <span key={i} className="h-[180px] w-[270px] shrink-0 rounded-media bg-muted lg:h-[300px] lg:w-auto" />
+          ))}
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="container mx-auto px-4 md:px-6 lg:px-8 py-12 md:py-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 md:gap-16 lg:gap-20">
-          {/* Left Column */}
-          <div className="lg:col-span-2 space-y-12">
-            {/* Gallery Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-32" />
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <Skeleton className="aspect-square rounded-xl" />
-                <Skeleton className="aspect-square rounded-xl" />
-                <Skeleton className="aspect-square rounded-xl" />
-                <Skeleton className="aspect-square rounded-xl md:block hidden" />
-                <Skeleton className="aspect-square rounded-xl md:block hidden" />
-                <Skeleton className="aspect-square rounded-xl md:block hidden" />
-              </div>
-            </div>
-
-            {/* Features Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-48" />
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <Skeleton className="h-20 rounded-xl" />
-                <Skeleton className="h-20 rounded-xl" />
-                <Skeleton className="h-20 rounded-xl" />
-                <Skeleton className="h-20 rounded-xl" />
-                <Skeleton className="h-20 rounded-xl" />
-                <Skeleton className="h-20 rounded-xl" />
-              </div>
-            </div>
-
-            {/* Map Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-40" />
-              <Skeleton className="h-64 md:h-96 rounded-xl" />
-            </div>
-
-            {/* Contact Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-36" />
-              <div className="space-y-3">
-                <Skeleton className="h-12 rounded-xl" />
-                <Skeleton className="h-12 rounded-xl" />
-                <Skeleton className="h-12 rounded-xl" />
-              </div>
-            </div>
-
-            {/* Reviews Skeleton */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-8 w-48" />
-                <Skeleton className="h-10 w-32" />
-              </div>
-              <div className="space-y-4">
-                <Skeleton className="h-32 rounded-xl" />
-                <Skeleton className="h-32 rounded-xl" />
-                <Skeleton className="h-32 rounded-xl" />
-              </div>
-            </div>
-
-            {/* Similar Listings Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-56" />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Skeleton className="h-64 rounded-xl" />
-                <Skeleton className="h-64 rounded-xl" />
-                <Skeleton className="h-64 rounded-xl md:block hidden" />
-                <Skeleton className="h-64 rounded-xl md:block hidden" />
-              </div>
+      <Section tone="ink" size="sm" className="mt-6 py-6 md:py-6 lg:mt-10 lg:py-9">
+        <div className={`${WRAP} lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16`}>
+          <div>
+            <span className="block h-7 w-32 rounded-control bg-foreground/10" />
+            <div className="mt-3 flex gap-2.5 lg:grid lg:grid-cols-5 lg:gap-3">
+              {Array.from({ length: 4 }, (_, i) => (
+                <span key={i} className="h-[124px] w-24 shrink-0 rounded-control bg-foreground/10 lg:h-[170px] lg:w-auto" />
+              ))}
             </div>
           </div>
-
-          {/* Right Column - Sidebar */}
-          <div className="space-y-8">
-            {/* Quick Nav Skeleton */}
-            <div className="sticky top-20 space-y-4">
-              <Skeleton className="h-10 rounded-xl" />
-              <Skeleton className="h-10 rounded-xl" />
-              <Skeleton className="h-10 rounded-xl" />
-              <Skeleton className="h-10 rounded-xl" />
-              <Skeleton className="h-10 rounded-xl" />
-            </div>
-
-            {/* Contact Card Skeleton */}
-            <div className="space-y-4">
-              <Skeleton className="h-48 rounded-2xl" />
-            </div>
+          <div className="mt-6 grid gap-3 lg:mt-0">
+            {Array.from({ length: 3 }, (_, i) => (
+              <span key={i} className="block h-5 w-full rounded-control bg-foreground/10" />
+            ))}
           </div>
+        </div>
+      </Section>
+
+      <div className={`${WRAP} pt-7 lg:pt-11`}>
+        <span className="block h-7 w-40 rounded-control bg-muted" />
+        <div className="mt-4 flex gap-2.5 overflow-hidden lg:grid lg:grid-cols-4 lg:gap-3">
+          {Array.from({ length: 4 }, (_, i) => (
+            <span key={i} className="h-[150px] w-[228px] shrink-0 rounded-media bg-muted lg:w-auto" />
+          ))}
         </div>
       </div>
     </div>
