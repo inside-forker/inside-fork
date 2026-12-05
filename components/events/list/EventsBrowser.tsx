@@ -29,9 +29,8 @@ function splitPrice(label: string): [string, string] {
 const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
 
 /**
- * One event on a short ink band above the wall. Phones show its banner card
- * (the same as the wall's); desktop puts a smaller whole banner beside the
- * details and Get tickets.
+ * One event on a short ink band above the wall, desktop only: a smaller whole
+ * banner beside the details and Get tickets. Phones show it in the wall.
  */
 function Spotlight({ item }: { item: EventListItem }) {
   const href = `/events/${item.slug}`;
@@ -41,27 +40,13 @@ function Spotlight({ item }: { item: EventListItem }) {
       tone="ink"
       size="sm"
       aria-labelledby="events-spotlight"
-      className="mt-5 pb-[22px] pt-5 md:pb-[22px] md:pt-5 lg:mt-7 lg:pb-8 lg:pt-7"
+      className="hidden lg:mt-7 lg:block lg:pb-8 lg:pt-7"
     >
       <div className={WRAP}>
-        <h2
-          id="events-spotlight"
-          className="mb-3 text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:sr-only"
-        >
+        <h2 id="events-spotlight" className="sr-only">
           Spotlight
         </h2>
-        <EventBannerCard
-          href={href}
-          name={item.name}
-          dateLabel={item.dateLabel}
-          priceLabel={item.priceLabel}
-          banner={item.banner}
-          variant="wall"
-          priority
-          sizes="100vw"
-          className="bg-cream/10 lg:hidden"
-        />
-        <div className="hidden lg:grid lg:grid-cols-[416px_minmax(0,1fr)] lg:items-center lg:gap-9">
+        <div className="grid grid-cols-[416px_minmax(0,1fr)] items-center gap-9">
           <Link href={href} tabIndex={-1} aria-hidden="true" className="group block overflow-hidden rounded-media bg-cream/10">
             {item.banner ? (
               <Image
@@ -169,7 +154,6 @@ export function EventsBrowser({
   // The spotlight: the soonest event with tickets (else the soonest), only on
   // the unfiltered list and only while the wall still has events under it.
   const spotlight = !filtered && items.length >= 2 ? (items.find((item) => item.priceLabel) ?? items[0]) : null;
-  const wall = spotlight ? visible.filter((item) => item.id !== spotlight.id) : visible;
 
   return (
     <>
@@ -232,14 +216,18 @@ export function EventsBrowser({
 
       <div className={cn(WRAP, "pb-12 lg:pb-16")}>
         {visible.length > 0 ? (
-          <ul className={cn("grid gap-3 lg:flex lg:flex-wrap lg:gap-5", spotlight ? "mt-6 lg:mt-10" : "mt-3.5 lg:mt-6")}>
-            {wall.map((item, i) => {
+          <ul className={cn("grid gap-3 lg:flex lg:flex-wrap lg:gap-5", spotlight ? "mt-3.5 lg:mt-10" : "mt-3.5 lg:mt-6")}>
+            {visible.map((item, i) => {
               const ratio = item.banner ? item.banner.width / item.banner.height : 16 / 9;
               return (
                 <li
                   key={item.id}
                   style={{ "--ratio": ratio.toFixed(4) } as CSSProperties}
-                  className="min-w-0 lg:[flex:var(--ratio)_1_calc(var(--ratio)*14rem)]"
+                  className={cn(
+                    "min-w-0 lg:[flex:var(--ratio)_1_calc(var(--ratio)*14rem)]",
+                    // Desktop shows the spotlight in its band instead.
+                    item.id === spotlight?.id && "lg:hidden",
+                  )}
                 >
                   <EventBannerCard
                     href={`/events/${item.slug}`}
@@ -248,7 +236,7 @@ export function EventsBrowser({
                     priceLabel={item.priceLabel}
                     banner={item.banner}
                     variant="wall"
-                    priority={!spotlight && i < 2}
+                    priority={i < 2}
                     sizes="(min-width: 1024px) 50vw, 100vw"
                   />
                 </li>
