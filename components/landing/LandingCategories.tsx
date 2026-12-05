@@ -21,7 +21,7 @@ export function LandingCategories({ categories }: { categories: LandingCategory[
 
   return (
     // Same bottom spacing as a Section size="md" band, and the same label row as SectionHeader.
-    <section aria-labelledby="landing-categories" className="pb-16 md:pb-24">
+    <section aria-labelledby="landing-categories" className="pb-12 md:pb-16">
       <Container>
         <div className="flex items-center gap-3 lg:mb-5">
           <h2

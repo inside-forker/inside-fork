@@ -145,9 +145,9 @@ function TicketPhone({ event }: { event: EventListItem | null }) {
 export function LandingApp({ events, categories }: { events: EventListItem[]; categories: LandingCategory[] }) {
   // The hairline at the bottom keeps the phones from running into the ink footer.
   return (
-    <Section tone="ink" size="md" className="overflow-hidden border-b border-border pb-0 md:pb-0" aria-labelledby="landing-app">
+    <Section tone="ink" size="sm" className="overflow-hidden border-b border-border pb-0 md:pb-0" aria-labelledby="landing-app">
       <Container className="flex flex-col lg:flex-row lg:flex-wrap lg:gap-12">
-        <div className="min-w-0 lg:flex-[5_1_420px] lg:pb-24">
+        <div className="min-w-0 lg:flex-[5_1_420px] lg:pb-16">
           <SectionHeader
             id="landing-app"
             eyebrow="The Inside app"

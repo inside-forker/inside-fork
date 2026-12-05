@@ -44,7 +44,7 @@ export function LandingAreas({ areas }: { areas: LandingArea[] }) {
   const area = areas.find((a) => a.name === selected) ?? areas[0];
 
   return (
-    <Section size="md" aria-labelledby="landing-areas">
+    <Section size="sm" aria-labelledby="landing-areas">
       <Container>
         <SectionHeader
           id="landing-areas"

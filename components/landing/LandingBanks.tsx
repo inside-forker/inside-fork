@@ -35,7 +35,7 @@ export function LandingBanks({ data }: { data: LandingBanksData }) {
   const [lead, ...rest] = bank.deals;
 
   return (
-    <Section tone="cream" size="md" aria-labelledby="landing-banks">
+    <Section tone="cream" size="sm" aria-labelledby="landing-banks">
       <Container>
         <SectionHeader
           id="landing-banks"

@@ -7,9 +7,9 @@ import { Container, Section } from "@/components/ds";
  */
 export function LandingGetListed() {
   return (
-    <Section size="sm" className="pt-0 md:pt-0">
+    <Section size="sm" className="pb-10 pt-0 md:pb-12 md:pt-0">
       <Container>
-        <div className="flex flex-col items-start gap-4 border-t border-border pt-10 md:pt-14 lg:flex-row lg:items-center lg:gap-5">
+        <div className="flex flex-col items-start gap-4 border-t border-border pt-8 md:pt-10 lg:flex-row lg:items-center lg:gap-5">
           <p className="flex-1 text-[19px] font-bold leading-7 tracking-[-0.02em] lg:text-[22px] lg:leading-[30px]">
             Run a place in Karachi?{" "}
             <span className="font-normal">Get it in front of people deciding where to go.</span>

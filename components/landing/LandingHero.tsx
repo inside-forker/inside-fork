@@ -96,7 +96,7 @@ export function LandingHero() {
   };
 
   return (
-    <section className="pb-6 pt-6 lg:pb-14 lg:pt-[88px]">
+    <section className="pb-6 pt-6 lg:pb-12 lg:pt-16">
       <Container className="flex flex-col items-start lg:items-center lg:text-center">
         <p className="hidden text-label font-semibold uppercase tracking-[0.06em] text-muted-foreground lg:block">
           Karachi&rsquo;s city guide

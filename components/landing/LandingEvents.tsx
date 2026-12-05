@@ -54,7 +54,7 @@ export function LandingEvents({ events, today }: { events: EventListItem[]; toda
   const price = feature.priceLabel ? splitPrice(feature.priceLabel) : null;
 
   return (
-    <Section tone="ink" size="md" aria-labelledby="landing-events">
+    <Section tone="ink" size="sm" aria-labelledby="landing-events">
       <Container>
         <SectionHeader
           id="landing-events"
