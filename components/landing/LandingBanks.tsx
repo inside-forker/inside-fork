@@ -24,7 +24,7 @@ function DealPhoto({ deal, className, sizes }: { deal: LandingDeal; className: s
 }
 
 /**
- * "Your card already has a discount", on cream: pick one of the six banks
+ * "Deals on your card", on cream: pick one of the six banks
  * with the most offers and see its best three places, then all its offers.
  */
 export function LandingBanks({ data }: { data: LandingBanksData }) {
@@ -40,7 +40,7 @@ export function LandingBanks({ data }: { data: LandingBanksData }) {
         <SectionHeader
           id="landing-banks"
           eyebrow="Bank discounts"
-          title="Your card already has a discount"
+          title="Deals on your card"
           action={{ href: "/discounts", label: "All discounts" }}
         />
 
