@@ -15,23 +15,23 @@ const SAMPLE_PHOTO =
 /** What a listing looks like: a place card on a tilted cream sheet. */
 function SampleListing() {
   return (
-    <div aria-hidden="true" className="relative mx-auto w-[290px] py-3 lg:w-[340px] lg:py-6">
-      <div className="absolute inset-x-[-10px] inset-y-6 -rotate-[4deg] rounded-media bg-cream lg:inset-y-10" />
+    <div aria-hidden="true" className="relative mx-auto w-[230px] py-3 lg:w-[260px] lg:py-5">
+      <div className="absolute inset-x-[-8px] inset-y-5 -rotate-[4deg] rounded-media bg-cream lg:inset-y-8" />
       <div className="relative rotate-2 overflow-hidden rounded-media border border-border bg-background">
         <Image
           src={SAMPLE_PHOTO}
           alt=""
-          width={680}
-          height={440}
-          sizes="340px"
-          className="h-[170px] w-full object-cover lg:h-[220px]"
+          width={520}
+          height={300}
+          sizes="260px"
+          className="h-[120px] w-full object-cover lg:h-[150px]"
         />
-        <div className="flex flex-col gap-1 px-4 py-3.5">
+        <div className="flex flex-col gap-0.5 px-3.5 py-3">
           <span className="text-label font-semibold uppercase tracking-wider text-muted-foreground">
             Restaurant · Clifton
           </span>
-          <span className="text-[19px] font-bold leading-6">Your place here</span>
-          <span className="text-small text-muted-foreground">Open now · Photos, menu, hours, directions</span>
+          <span className="text-[17px] font-bold leading-6">Your place here</span>
+          <span className="text-small text-muted-foreground">Open now · Menu and hours</span>
           <span className="mt-2 border-t border-border pt-2.5 text-small font-semibold">
             Your card offers show here
           </span>
@@ -56,8 +56,7 @@ export function LandingGetListed() {
             id="landing-get-listed"
             className="order-1 text-[28px] font-bold leading-8 tracking-[-0.03em] lg:order-none lg:text-5xl lg:leading-[52px]"
           >
-            Run a place in Karachi? <br className="hidden lg:block" />
-            Get it on Inside.
+            Run a place in Karachi?
           </h2>
           <ol className="order-3 lg:order-none lg:flex lg:gap-7">
             {STEPS.map((step, i) => (
@@ -82,7 +81,7 @@ export function LandingGetListed() {
             </Link>
           </div>
         </div>
-        <div className="order-2 lg:order-none lg:w-[440px] lg:shrink-0">
+        <div className="order-2 lg:order-none lg:w-[340px] lg:shrink-0">
           <SampleListing />
         </div>
       </Container>
