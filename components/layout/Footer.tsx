@@ -88,7 +88,7 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
         <Container>
           <div className="grid gap-12 md:grid-cols-12 md:gap-10">
             {/* Brand, newsletter and socials */}
-            <div className="md:col-span-5">
+            <div className="text-center md:col-span-5 md:text-left">
               <Link href="/" className={`inline-flex min-h-11 items-center ${focusRing}`}>
                 <Image
                   src="/assets/logo-white.png"
@@ -98,11 +98,11 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
                   className="h-10 w-auto object-contain"
                 />
               </Link>
-              <p className="mt-4 max-w-sm font-sans text-body text-muted-foreground">
+              <p className="mx-auto mt-4 max-w-sm font-sans md:mx-0 text-body text-muted-foreground">
                 The definitive guide to unlocking the best experiences in Karachi.
               </p>
 
-              <div className="mt-10 max-w-md">
+              <div className="mx-auto mt-10 max-w-md md:mx-0">
                 <Heading as="h2" variant="title" className="font-sans font-bold tracking-tight">
                   Become an Insider
                 </Heading>
@@ -114,7 +114,7 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
                 />
               </div>
 
-              <ul className="-ml-3 mt-8 flex gap-1">
+              <ul className="mt-8 flex justify-center gap-1 md:-ml-3 md:justify-start">
                 {socialLinks.map((social) => (
                   <li key={social.name}>
                     <Link
