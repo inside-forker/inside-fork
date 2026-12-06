@@ -152,7 +152,7 @@ export function PlaceView({ place }: { place: PlacePageData }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <section className={cn(WRAP, "pt-3 lg:pt-6")}>
+      <section className={cn(WRAP, "pt-5 lg:pt-6")}>
         <PlaceTitle place={place} />
         {!photosInBand && place.photos.length > 0 && (
           <div className="mt-4 lg:mt-5">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ChevronLeft, Search } from "lucide-react";
+import { ArrowDown, Search } from "lucide-react";
 import { FilterMenu } from "@/components/events/list/FilterMenu";
 import { PlaceRows } from "@/components/listings/guide/PlaceRows";
 import { ReadyLists } from "@/components/listings/guide/ReadyLists";
@@ -120,14 +120,7 @@ export function CategoryBrowser({ initialData }: { initialData: CategoryPageResu
 
   return (
     <div className="min-h-screen bg-background">
-      <div className={cn(WRAP, "pt-3 lg:pt-8")}>
-        <Link
-          href="/listings"
-          className="inline-flex h-8 items-center gap-1 text-data font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          All places
-        </Link>
+      <div className={cn(WRAP, "pt-5 lg:pt-8")}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:gap-x-4">
           <h1 className="order-1 whitespace-nowrap text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9">
             <Link href="/listings" className="hidden font-semibold text-muted-foreground hover:text-foreground lg:inline">

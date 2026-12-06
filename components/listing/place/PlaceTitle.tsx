@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, Globe, Heart, Navigation } from "lucide-react";
+import { Globe, Heart, Navigation } from "lucide-react";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { useToast } from "@/hooks/use-toast";
 import { toggleFavorite } from "@/lib/favorites";
@@ -108,7 +108,7 @@ function Actions({ place }: { place: PlacePageData }) {
   );
 }
 
-/** The white title block: way back, name, type and area, open status and rating, actions. */
+/** The white title block: name, type and area, open status and rating, actions. */
 export function PlaceTitle({ place }: { place: PlacePageData }) {
   const status = useOpenStatus(place.week);
   const rating =
@@ -119,16 +119,9 @@ export function PlaceTitle({ place }: { place: PlacePageData }) {
 
   return (
     <>
-      {/* Phones: back to the type, then the name and one row of actions. */}
+      {/* Phones: the name and one row of actions. */}
       <div className="lg:hidden">
-        <Link
-          href={place.typeHref ?? "/listings"}
-          className="inline-flex h-8 items-center gap-1 text-data font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          {place.type ?? "Places"}
-        </Link>
-        <h1 className="mt-0.5 text-[30px] font-bold leading-9 tracking-[-0.025em]">{place.name}</h1>
+        <h1 className="text-[30px] font-bold leading-9 tracking-[-0.025em]">{place.name}</h1>
         {typeLine && <p className="mt-0.5 text-small text-muted-foreground">{typeLine}</p>}
         {(status || rating) && (
           <p className="mt-0.5 min-h-5 text-small text-muted-foreground">
