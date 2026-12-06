@@ -112,17 +112,20 @@ export function PlaceInfo({ place }: { place: PlacePageData }) {
   const host = place.website?.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/.*$/, "");
 
   return (
-    <div className="grid gap-3 lg:gap-3.5">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:gap-3.5">
       <Hours week={place.week} />
       {place.address && (
         <p className={ROW}>
           <MapPin className={ICON} aria-hidden="true" />
-          <span className="text-muted-foreground">
-            {place.address}
+          {/* One line: the full address is in Maps a tap away. */}
+          <span className="flex min-w-0 flex-1 text-muted-foreground">
+            <span className="truncate" title={place.address}>
+              {place.address}
+            </span>
             {place.directions && (
               <>
-                {" · "}
-                <a href={place.directions} target="_blank" rel="noopener noreferrer" className={LINK}>
+                <span className="shrink-0 whitespace-pre"> · </span>
+                <a href={place.directions} target="_blank" rel="noopener noreferrer" className={cn(LINK, "shrink-0")}>
                   Map
                 </a>
               </>

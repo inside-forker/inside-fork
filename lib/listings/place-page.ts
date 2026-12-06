@@ -145,12 +145,16 @@ async function loadOffers(listingId: number): Promise<{ offers: PlaceOffer[]; ba
 
   // Card products come from the app's compiled catalog, which already
   // resolved each deal's card references.
-  const cardsByDeal = new Map<string, string[]>();
+  const cardsByDeal = new Map<string, { labels: string[]; ids: number[]; byBank: boolean }>();
   try {
     const catalog = await getCompiledCatalog();
     for (const d of catalog.deals) {
       if (d.listingId === listingId) {
-        cardsByDeal.set(d.id, [...new Set(d.cardMatches.map((m) => m.label).filter(Boolean))]);
+        cardsByDeal.set(d.id, {
+          labels: [...new Set(d.cardMatches.map((m) => m.label).filter(Boolean))],
+          ids: [...new Set(d.cardMatches.map((m) => m.cardVariantId).filter((id) => id > 0))],
+          byBank: d.matchByBank,
+        });
       }
     }
   } catch (err) {
@@ -170,7 +174,8 @@ async function loadOffers(listingId: number): Promise<{ offers: PlaceOffer[]; ba
       banks.set(bankId, { id: bankId, name, short: shortBankName(name), logo: str(r.bank_logo) });
     }
     const days = offerDays(title);
-    const cards = cardsByDeal.get(String(r.id)) ?? [];
+    const match = cardsByDeal.get(String(r.id));
+    const cards = match?.labels ?? [];
     const cap = offerCap(terms);
     const scope = offerScope(title);
     const cardText = cards.length > 2 ? `${cards.slice(0, 2).join(", ")} +${cards.length - 2}` : cards.join(", ");
@@ -189,6 +194,8 @@ async function loadOffers(listingId: number): Promise<{ offers: PlaceOffer[]; ba
       daysLabel: daysLabel(days),
       detail,
       terms: termLines(terms),
+      cardVariantIds: match?.ids ?? [],
+      matchByBank: match ? match.byBank || match.ids.length === 0 : true,
       endsInDays: expiryDaysLeftFromEnd(r.end_date as string | null),
     });
   }

@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Tag } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Plus, Tag } from "lucide-react";
 import { Panel, PanelHeading } from "@/components/discounts/Panel";
+import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { BankLogo } from "@/components/discounts/DealCards";
 import { WEEKDAYS, karachiNow, type PlaceOffer } from "@/lib/listings/place-format";
-import type { DiscountBank } from "@/lib/discounts/types";
+import { shortBankName, type DiscountBank } from "@/lib/discounts/types";
 import { cn } from "@/lib/utils";
 
 /** "today", "every" or a weekday number. */
@@ -142,9 +144,199 @@ function OffersList({
   );
 }
 
+/** A saved card, as GET /api/user-cards returns it. */
+interface SavedCard {
+  id: number;
+  cardVariantId: number;
+  bankId: number;
+  bankName: string;
+  cardName: string;
+  nickname: string | null;
+  imageFilename: string | null;
+}
+
+/** The reader's saved cards; empty when signed out or none saved. */
+function useSavedCards(): SavedCard[] {
+  const { userId } = useSupabaseUser();
+  const [cards, setCards] = useState<SavedCard[]>([]);
+  useEffect(() => {
+    // Signed out has no cards; skip the request rather than log a 401.
+    if (!userId) {
+      setCards([]);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/user-cards", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { cards: [] }))
+      .then((body: { cards?: SavedCard[] }) => {
+        if (!cancelled) setCards(Array.isArray(body.cards) ? body.cards : []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  return cards;
+}
+
+/** Same rule as the app: the exact card product first, then any card from the bank. */
+function matchCard(offer: PlaceOffer, cards: SavedCard[]): SavedCard | null {
+  if (cards.length === 0) return null;
+  const exact = cards.find((c) => offer.cardVariantIds.includes(c.cardVariantId));
+  if (exact) return exact;
+  if (!offer.matchByBank || offer.bankId == null) return null;
+  return cards.find((c) => c.bankId === offer.bankId) ?? null;
+}
+
+const cardLabel = (c: SavedCard) => c.nickname || c.cardName;
+
+function CardThumb({ card, className }: { card: SavedCard; className?: string }) {
+  return (
+    <span className={cn("relative block shrink-0 overflow-hidden rounded-control bg-ink", className)}>
+      {card.imageFilename && <Image src={card.imageFilename} alt="" fill sizes="62px" className="object-cover" />}
+    </span>
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 /**
- * "Pay less here": day chips, then the offers as one swipe row on phones
- * (ending in View all) and four cards on desktop. View all and each card
+ * Phones, as the app's listing page: "Deals & Discounts", then one card with
+ * the offers your saved cards unlock (or a prompt to add one), and every
+ * other offer folded into a grey line that opens the sheet.
+ */
+function PhoneDeals({
+  offers,
+  banks,
+  summary,
+  onOpen,
+}: {
+  offers: PlaceOffer[];
+  banks: Map<number, DiscountBank>;
+  summary: string;
+  onOpen: (focus: number | null) => void;
+}) {
+  const cards = useSavedCards();
+  const matches = new Map(offers.map((o) => [o.id, matchCard(o, cards)]));
+  const yours = offers.filter((o) => matches.get(o.id)).slice(0, 3);
+  const more = offers.filter((o) => !yours.includes(o));
+  const moreLabel =
+    yours.length === 0
+      ? `${plural(offers.length, "offer")} here`
+      : more.some((o) => matches.get(o.id))
+        ? `${more.length} more ${more.length === 1 ? "offer" : "offers"}`
+        : `${more.length} more on other cards`;
+  const logos: DiscountBank[] = [];
+  for (const o of more) {
+    const bank = o.bankId != null ? banks.get(o.bankId) : undefined;
+    if (bank && !logos.includes(bank)) logos.push(bank);
+    if (logos.length === 3) break;
+  }
+  const best = Math.max(0, ...more.map((o) => o.percent ?? 0));
+
+  return (
+    <div className="lg:hidden">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 id="offers-title-phone" className="text-[17px] font-bold leading-[22px] tracking-[-0.01em]">
+            Deals &amp; Discounts
+          </h2>
+          <p className="mt-0.5 text-data text-muted-foreground">{summary}</p>
+        </div>
+        {offers.length > 1 && (
+          <button
+            type="button"
+            onClick={() => onOpen(null)}
+            className="relative inline-flex shrink-0 items-center text-data font-bold text-muted-foreground outline-none before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            See all
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {yours.length > 0 && (
+        <p className="mt-3 flex items-center gap-1.5 text-small font-semibold">
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Check className="h-2.5 w-2.5" strokeWidth={4} aria-hidden="true" />
+          </span>
+          With your cards
+        </p>
+      )}
+      <div className={cn("overflow-hidden rounded-media border border-border", yours.length > 0 ? "mt-2" : "mt-3")}>
+        {yours.length > 0 ? (
+          <ul className="py-1">
+            {yours.map((o) => {
+              const card = matches.get(o.id)!;
+              return (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(o.id)}
+                    className="flex w-full items-center gap-3.5 px-3.5 py-3 text-left outline-none transition-colors duration-fast hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                  >
+                    <CardThumb card={card} className="h-[39px] w-[62px]" />
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-lg font-bold leading-6">{o.headline}</b>
+                      <span className="block truncate text-data text-muted-foreground">
+                        {[shortBankName(card.bankName), cardLabel(card)].join(" · ")}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="flex items-center gap-3.5 p-3.5">
+            <span className="flex h-[39px] w-[62px] shrink-0 items-center justify-center rounded-control border-2 border-dashed border-primary/45 bg-primary/5 text-primary">
+              <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-small font-bold leading-5">
+                {cards.length > 0 ? "None on your cards" : "See what’s yours"}
+              </b>
+              <span className="block truncate text-data text-muted-foreground">
+                {cards.length > 0 ? "Add another card to match" : "Add a card to match offers"}
+              </span>
+            </span>
+            <Link
+              href="/discounts"
+              className="inline-flex h-[34px] shrink-0 items-center rounded-full bg-primary px-3.5 text-small font-bold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              Add card
+            </Link>
+          </div>
+        )}
+        {more.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onOpen(more.length === 1 ? more[0].id : null)}
+            className="flex w-full items-center gap-2.5 bg-muted px-3.5 py-3 text-left outline-none transition-colors duration-fast hover:bg-border focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          >
+            {logos.length > 0 && (
+              <span className="flex shrink-0">
+                {logos.map((b, i) => (
+                  <span key={b.id} className={cn("flex h-[26px] w-[26px] items-center justify-center rounded-control border-2 border-muted bg-white", i > 0 && "-ml-2")}>
+                    <BankLogo bank={b} className="h-[18px] w-[18px] border-0" />
+                  </span>
+                ))}
+              </span>
+            )}
+            <span className="min-w-0 flex-1 truncate text-small font-semibold">{moreLabel}</span>
+            {best > 0 && <span className="shrink-0 text-data text-muted-foreground">up to {best}%</span>}
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Card offers. Phones get the app's "Deals & Discounts" card; desktop gets
+ * "Pay less here" with day chips and four cards. View all and each offer
  * open the white sheet (dialog on desktop) with every offer and its terms.
  */
 export function PlaceOffers({
@@ -197,98 +389,66 @@ export function PlaceOffers({
   const open = (focus: number | null) => setSheet({ focus });
 
   return (
-    <section aria-labelledby="offers-title">
-      <div className="flex items-baseline gap-2 lg:items-center lg:gap-5">
-        <div className="min-w-0">
-          <h2 id="offers-title" className="text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-[28px] lg:leading-[34px]">
-            Pay less here
-          </h2>
-          <p className="mt-0.5 text-small text-muted-foreground lg:text-[15px]">{summary}</p>
-        </div>
-        {chips.length > 1 && (
-          <div role="group" aria-label="Offers by day" className="ml-6 hidden flex-wrap gap-2 lg:flex">
-            {chips.map((c) => (
-              <button
-                key={String(c.key)}
-                type="button"
-                aria-pressed={pick === c.key}
-                onClick={() => setPick(c.key)}
-                className={cn(CHIP, pick === c.key ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-border")}
-              >
-                {c.label} · {c.count}
-              </button>
-            ))}
+    <section aria-labelledby="offers-title offers-title-phone">
+      <PhoneDeals offers={offers} banks={banks} summary={summary} onOpen={open} />
+
+      <div className="hidden lg:block">
+        <div className="flex items-center gap-5">
+          <div className="min-w-0">
+            <h2 id="offers-title" className="text-[28px] font-bold leading-[34px] tracking-[-0.02em]">
+              Pay less here
+            </h2>
+            <p className="mt-0.5 text-[15px] text-muted-foreground">{summary}</p>
           </div>
-        )}
-        <button
-          type="button"
-          onClick={() => open(null)}
-          className="relative ml-auto inline-flex shrink-0 items-center gap-1 self-start rounded-control text-small font-semibold outline-none before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
-        >
-          View all
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => open(null)}
-          className="ml-auto hidden h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted px-[18px] text-small font-semibold outline-none transition-colors duration-fast hover:bg-border focus-visible:ring-2 focus-visible:ring-primary lg:inline-flex"
-        >
-          View all {offers.length} offers
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      {chips.length > 1 && (
-        <div role="group" aria-label="Offers by day" className="mt-3.5 flex flex-wrap gap-2 lg:hidden">
-          {chips.map((c) => (
-            <button
-              key={String(c.key)}
-              type="button"
-              aria-pressed={pick === c.key}
-              onClick={() => setPick(c.key)}
-              className={cn(CHIP, pick === c.key ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-border")}
-            >
-              {c.label} · {c.count}
-            </button>
-          ))}
+          {chips.length > 1 && (
+            <div role="group" aria-label="Offers by day" className="ml-6 flex flex-wrap gap-2">
+              {chips.map((c) => (
+                <button
+                  key={String(c.key)}
+                  type="button"
+                  aria-pressed={pick === c.key}
+                  onClick={() => setPick(c.key)}
+                  className={cn(CHIP, pick === c.key ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-border")}
+                >
+                  {c.label} · {c.count}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => open(null)}
+            className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted px-[18px] text-small font-semibold outline-none transition-colors duration-fast hover:bg-border focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            View all {offers.length} offers
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-      )}
 
-      {shown.length === 0 ? (
-        <p className="mt-4 text-small text-muted-foreground">No card offers that day.</p>
-      ) : (
-        <ul className="scrollbar-hide -mx-5 mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-5 px-5 lg:mx-0 lg:mt-[22px] lg:grid lg:grid-cols-4 lg:gap-3 lg:overflow-visible lg:px-0">
-          {shown.slice(0, 8).map((o, i) => (
-            <li key={o.id} className={cn("w-[228px] shrink-0 snap-start lg:w-auto", i >= 4 && "lg:hidden")}>
-              <OfferCard
-                offer={o}
-                bank={o.bankId != null ? banks.get(o.bankId) : undefined}
-                showDays={pick !== "every"}
-                onOpen={() => open(o.id)}
-              />
-            </li>
-          ))}
-          <li className="w-[120px] shrink-0 snap-start lg:hidden">
-            <button
-              type="button"
-              onClick={() => open(null)}
-              className="flex h-full min-h-[150px] w-full flex-col items-center justify-center gap-1.5 rounded-media bg-muted text-center text-data font-semibold outline-none transition-colors duration-fast hover:bg-border focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-background">
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-              View all {offers.length}
-            </button>
-          </li>
-        </ul>
-      )}
+        {shown.length === 0 ? (
+          <p className="mt-4 text-small text-muted-foreground">No card offers that day.</p>
+        ) : (
+          <ul className="mt-[22px] grid grid-cols-4 gap-3">
+            {shown.slice(0, 4).map((o) => (
+              <li key={o.id}>
+                <OfferCard
+                  offer={o}
+                  bank={o.bankId != null ? banks.get(o.bankId) : undefined}
+                  showDays={pick !== "every"}
+                  onOpen={() => open(o.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <Link
-        href="/discounts"
-        className="mt-3.5 inline-block text-data font-semibold underline underline-offset-[3px] outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-primary lg:mt-4 lg:text-small"
-      >
-        Add your card to see yours
-      </Link>
+        <Link
+          href="/discounts"
+          className="mt-4 inline-block text-small font-semibold underline underline-offset-[3px] outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Add your card to see yours
+        </Link>
+      </div>
 
       <Panel open={sheet !== null} onOpenChange={(v) => !v && setSheet(null)} title={`Card offers at ${name}`}>
         <PanelHeading>

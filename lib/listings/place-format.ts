@@ -24,6 +24,10 @@ export interface PlaceOffer {
   detail: string;
   /** Terms as separate lines. */
   terms: string[];
+  /** Card products it names (card_variants ids); empty means any card from the bank. */
+  cardVariantIds: number[];
+  /** Any saved card from the bank unlocks it (no product pinned). */
+  matchByBank: boolean;
   endsInDays: number | null;
 }
 
