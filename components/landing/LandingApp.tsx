@@ -22,8 +22,8 @@ const SCREEN_RADIUS = "rounded-[36px]"; // design-lint-disable-line
 /** Real screenshots from the app (iPhone 17 Pro simulator, 1206×2622). */
 const SCREENS = {
   home: { src: "/assets/app/home.webp", label: "Home" },
-  events: { src: "/assets/app/events.webp", label: "Events" },
-  discounts: { src: "/assets/app/discounts.webp", label: "Discounts" },
+  events: { src: "/assets/app/events-2.webp", label: "Events" },
+  discounts: { src: "/assets/app/discounts-2.webp", label: "Discounts" },
 } as const;
 
 function StoreLink({ href, label }: { href: string; label: string }) {
