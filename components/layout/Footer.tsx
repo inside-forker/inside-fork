@@ -132,13 +132,13 @@ export function Footer({ serverCategories: _serverCategories }: FooterProps) {
             </div>
 
             {/* Link columns */}
-            <div className="grid gap-10 sm:grid-cols-3 md:col-span-7">
+            <div className="grid gap-8 md:col-span-7 md:grid-cols-3 md:gap-10">
               {footerLinks.map((group) => (
-                <div key={group.title}>
+                <div key={group.title} className="text-center md:text-left">
                   <Heading as="h2" variant="title" className="font-sans font-bold tracking-tight text-body-lg">
                     {group.title}
                   </Heading>
-                  <ul className="mt-3 md:mt-4 md:space-y-1">
+                  <ul className="mt-2 flex flex-wrap justify-center gap-x-5 md:mt-4 md:block md:space-y-1">
                     {group.links.map((link) => (
                       <li key={link.name}>
                         <Link
