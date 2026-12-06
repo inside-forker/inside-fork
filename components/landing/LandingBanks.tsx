@@ -41,7 +41,6 @@ export function LandingBanks({ data }: { data: LandingBanksData }) {
           id="landing-banks"
           eyebrow="Bank discounts"
           title="Your card already has a discount"
-          subline={`${fmt(data.totalOffers)} live offers from ${data.totalBanks} banks. Pick yours to see where it works.`}
           action={{ href: "/discounts", label: "All discounts" }}
         />
 

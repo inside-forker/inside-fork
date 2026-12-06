@@ -50,7 +50,6 @@ export function LandingAreas({ areas }: { areas: LandingArea[] }) {
           id="landing-areas"
           eyebrow="Around town"
           title="Pick your side of town"
-          subline="Tap an area on the map to see what’s good there."
         />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:gap-6">

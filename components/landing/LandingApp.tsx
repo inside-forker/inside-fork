@@ -67,7 +67,6 @@ export function LandingApp() {
             id="landing-app"
             eyebrow="The Inside app"
             title="Karachi, in your pocket"
-            subline="Everything on the site, plus a few things that work better on your phone."
           />
           <ul className="grid gap-3 lg:gap-4">
             {FEATURES.map(({ icon: Icon, text }) => (
