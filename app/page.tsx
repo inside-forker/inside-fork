@@ -43,7 +43,7 @@ export default async function Home() {
       <LandingBanks data={banks} />
       <LandingAreas areas={areas} />
       <LandingGetListed />
-      <LandingApp events={upcoming} categories={categories} />
+      <LandingApp />
     </div>
   );
 }
