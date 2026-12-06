@@ -396,6 +396,11 @@ div[style*="border: "] {
     bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 
+  /* Clear the phone search dock (components/layout/SearchDock) while it shows */
+  :root:has([data-search-dock]) body #crisp-chatbox [role="button"][data-maximized="false"] {
+    bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
   /* Open chatbox must take standard full mobile view without clipping */
   body .crisp-client[data-full-view="true"],
   body .crisp-client[data-is-open="true"],

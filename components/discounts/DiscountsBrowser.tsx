@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import { Container, Section } from "@/components/ds";
 import { FilterMenu, type FilterMenuOption } from "@/components/events/list/FilterMenu";
+import { SearchDock } from "@/components/layout/SearchDock";
 import { useAuthLinks } from "@/lib/auth/return-to";
 import { AUTH_CHANGED_EVENT } from "@/lib/auth/client-events";
 import { cn } from "@/lib/utils";
@@ -271,6 +272,23 @@ export function DiscountsBrowser({
     },
   ];
 
+  const menusActive = menus.some((m) => view.filters[m.key]);
+  const filterMenus = menus.map((m) => (
+    <FilterMenu
+      key={m.key}
+      title={m.title}
+      anyLabel={m.anyLabel}
+      anyCount={m.menu.anyCount}
+      value={view.filters[m.key]}
+      options={menuOptions(m.menu, view.filters[m.key], m.label)}
+      onChange={(value) =>
+        // A new bank has other cards.
+        setFilters(m.key === "bank" ? { bank: value, card: null } : ({ [m.key]: value } as Partial<DiscountFilters>))
+      }
+      align={m.align}
+    />
+  ));
+
   const forYou = data.tab === "for-you";
   const busy = cn("transition-opacity duration-fast", loading && "opacity-60");
 
@@ -299,21 +317,7 @@ export function DiscountsBrowser({
         bankList={banks}
         loginHref={loginHref}
         addCardHref={addCardHref}
-        filters={menus.map((m) => (
-          <FilterMenu
-            key={m.key}
-            title={m.title}
-            anyLabel={m.anyLabel}
-            anyCount={m.menu.anyCount}
-            value={view.filters[m.key]}
-            options={menuOptions(m.menu, view.filters[m.key], m.label)}
-            onChange={(value) =>
-              // A new bank has other cards.
-              setFilters(m.key === "bank" ? { bank: value, card: null } : ({ [m.key]: value } as Partial<DiscountFilters>))
-            }
-            align={m.align}
-          />
-        ))}
+        filters={filterMenus}
       >
         {filtersActive && (
           <div className="mt-2.5 flex items-center gap-3 text-data lg:mt-3.5 lg:text-small" aria-live="polite">
@@ -345,6 +349,16 @@ export function DiscountsBrowser({
           </p>
         )}
       </DiscountsHeader>
+
+      <SearchDock
+        inputId="discounts-search"
+        placeholder="Search discounts"
+        value={search}
+        filters={filterMenus}
+        filtersActive={menusActive}
+        filterKey={menus.map((m) => view.filters[m.key] ?? "").join("|")}
+        onClearFilters={() => setFilters({ bank: null, card: null, category: null, area: null })}
+      />
 
       <div ref={listTop} className="scroll-mt-24" aria-hidden="true" />
 

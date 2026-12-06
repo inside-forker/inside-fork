@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import { Section } from "@/components/ds";
 import { EventBannerCard } from "@/components/events/EventBannerCard";
 import { FilterMenu } from "@/components/events/list/FilterMenu";
+import { SearchDock } from "@/components/layout/SearchDock";
 import type { EventListItem } from "@/lib/events/list";
 import { cn } from "@/lib/utils";
 import type { KarachiToday } from "@/lib/events/datetime";
@@ -150,6 +151,20 @@ export function EventsBrowser({
     items.filter((item) => matchesFilters(item, { ...filters, [dimension]: value }, today)).length;
 
   const filtered = Boolean(filters.search.trim() || filters.when || filters.area || filters.type || filters.price);
+  const menusActive = menus.some((menu) => filters[menu.dimension]);
+
+  const filterMenus = menus.map((menu) => (
+    <FilterMenu
+      key={menu.dimension}
+      title={menu.title}
+      anyLabel={menu.anyLabel}
+      anyCount={count(menu.dimension, null)}
+      value={filters[menu.dimension]}
+      options={menu.options.map((o) => ({ ...o, count: count(menu.dimension, o.value) }))}
+      onChange={(value) => update({ [menu.dimension]: value } as Partial<EventFilters>)}
+      align={menu.align}
+    />
+  ));
 
   // The spotlight: the soonest event with tickets (else the soonest), only on
   // the unfiltered list and only while the wall still has events under it.
@@ -171,6 +186,7 @@ export function EventsBrowser({
               aria-hidden="true"
             />
             <input
+              id="events-search"
               type="search"
               value={filters.search}
               onChange={(e) => update({ search: e.target.value })}
@@ -180,18 +196,7 @@ export function EventsBrowser({
           </label>
 
           <div role="group" aria-label="Filter events" className="order-3 flex w-full flex-wrap gap-2 lg:order-2 lg:ml-4 lg:w-auto">
-            {menus.map((menu) => (
-              <FilterMenu
-                key={menu.dimension}
-                title={menu.title}
-                anyLabel={menu.anyLabel}
-                anyCount={count(menu.dimension, null)}
-                value={filters[menu.dimension]}
-                options={menu.options.map((o) => ({ ...o, count: count(menu.dimension, o.value) }))}
-                onChange={(value) => update({ [menu.dimension]: value } as Partial<EventFilters>)}
-                align={menu.align}
-              />
-            ))}
+            {filterMenus}
           </div>
         </div>
 
@@ -211,6 +216,16 @@ export function EventsBrowser({
         )}
 
       </div>
+
+      <SearchDock
+        inputId="events-search"
+        placeholder="Search events"
+        value={filters.search}
+        filters={filterMenus}
+        filtersActive={menusActive}
+        filterKey={menus.map((menu) => filters[menu.dimension] ?? "").join("|")}
+        onClearFilters={() => update({ when: null, area: null, type: null, price: null })}
+      />
 
       {spotlight && <Spotlight item={spotlight} />}
 

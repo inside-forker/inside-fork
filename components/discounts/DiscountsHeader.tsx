@@ -24,6 +24,7 @@ function SearchField({ value, onChange, className }: { value: string; onChange: 
         aria-hidden="true"
       />
       <input
+        id="discounts-search"
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}

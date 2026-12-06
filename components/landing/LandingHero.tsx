@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, MapPin, Search, TrendingUp } from "lucide-react";
 import { Container } from "@/components/ds";
+import { SearchDock } from "@/components/layout/SearchDock";
 import { useSearch } from "@/hooks/useSearch";
 import { cn } from "@/lib/utils";
 
@@ -120,6 +121,7 @@ export function LandingHero() {
           <div className="flex h-14 items-center gap-2.5 rounded-full border border-border bg-background pl-[18px] pr-1.5 transition-colors duration-fast focus-within:border-foreground lg:h-[68px] lg:gap-3 lg:pl-[26px] lg:pr-[9px]">
             <Search className="hidden h-[22px] w-[22px] shrink-0 lg:block" aria-hidden="true" />
             <input
+              id="home-search"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -203,6 +205,8 @@ export function LandingHero() {
           ))}
         </p>
       </Container>
+
+      <SearchDock inputId="home-search" placeholder="Biryani, padel courts, salons…" value={searchQuery} />
     </section>
   );
 }
