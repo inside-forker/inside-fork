@@ -126,8 +126,9 @@ export function AuthWelcome({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
-      {/* Phone: the app's photo band with the wordmark on it. */}
-      <div className="relative h-[46dvh] min-h-60 shrink-0 lg:hidden">
+      {/* Phone: the app's photo band with the wordmark on it. It gives up
+          height on short screens so the buttons fit without scrolling. */}
+      <div className="relative max-h-[46dvh] min-h-40 flex-1 lg:hidden">
         <Image
           src={hero.src}
           alt={hero.alt}

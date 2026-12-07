@@ -93,8 +93,9 @@ export function ConditionalLayout({
 
   function renderContent() {
     if (isAuthPage) {
-      // Auth pages: no header/footer
-      return <main className="min-h-screen">{children}</main>;
+      // Auth pages: no header/footer. dvh, not vh: on phones 100vh is taller
+      // than the visible screen, which made these pages scroll.
+      return <main className="min-h-dvh">{children}</main>;
     }
 
     if (isDashboardPage || isAdminPage) {
