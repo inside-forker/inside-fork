@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronUp } from "lucide-react";
 import { Container, Section } from "@/components/ds";
 import { FilterMenu, type FilterMenuOption } from "@/components/events/list/FilterMenu";
 import { SearchDock } from "@/components/layout/SearchDock";
@@ -42,11 +42,14 @@ function SectionHead({
   title,
   count,
   onSeeAll,
+  expanded = false,
 }: {
   id: string;
   title: string;
   count: number;
   onSeeAll?: () => void;
+  /** The section is showing everything: the link reads "Show less". */
+  expanded?: boolean;
 }) {
   return (
     <div className="mb-3.5 flex items-baseline gap-2 lg:mb-4">
@@ -58,11 +61,16 @@ function SectionHead({
         <button
           type="button"
           onClick={onSeeAll}
-          aria-label={`See all: ${title}`}
+          aria-label={`${expanded ? "Show less" : "See all"}: ${title}`}
+          aria-expanded={expanded}
           className="relative ml-auto inline-flex items-center gap-1 rounded-control text-small font-semibold outline-none before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] focus-visible:ring-2 focus-visible:ring-primary lg:text-[15px]"
         >
-          See all
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {expanded ? "Show less" : "See all"}
+          {expanded ? (
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
       )}
     </div>
@@ -78,8 +86,8 @@ function menuOptions(menu: DiscountMenu, value: string | null, label: (v: string
 /**
  * /discounts (round 12 "C"): the /events top on white with the reader's card
  * strip, then a short black band holding only the half-off deals, then 40%
- * off cards and every other deal as rows, on white. "See all" opens one
- * section as a grid.
+ * off cards and every other deal as rows, on white. "See all" grows the
+ * half-off or 40% section in place into a grid that pages with Show more.
  */
 export function DiscountsBrowser({
   initialData,
@@ -100,9 +108,16 @@ export function DiscountsBrowser({
   const [view, setView] = useState<DiscountView>(initialView);
   const [search, setSearch] = useState(initialView.filters.search);
   const [data, setData] = useState<DiscountsResult>(initialData);
-  const [more, setMore] = useState<{ items: DiscountItem[]; page: number }>({ items: [], page: 1 });
+  // Deals fetched past each section's first batch. Page 0 = only the first row (half/forty before See all).
+  const firstMore = (tier: DiscountTier | null): Record<DiscountTier, { items: DiscountItem[]; page: number }> => ({
+    half: { items: [], page: tier === "half" ? 1 : 0 },
+    forty: { items: [], page: tier === "forty" ? 1 : 0 },
+    rest: { items: [], page: 1 },
+  });
+  const [more, setMore] = useState(() => firstMore(initialView.tier));
+  const [expanded, setExpanded] = useState<Record<"half" | "forty", boolean>>({ half: false, forty: false });
+  const [moreLoading, setMoreLoading] = useState<DiscountTier | null>(null);
   const [loading, setLoading] = useState(false);
-  const [moreLoading, setMoreLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [openItem, setOpenItem] = useState<DiscountItem | null>(null);
@@ -138,7 +153,8 @@ export function DiscountsBrowser({
       .then((next: DiscountsResult) => {
         lastLoaded.current = key;
         setData(next);
-        setMore({ items: [], page: 1 });
+        setMore(firstMore(view.tier));
+        setExpanded({ half: false, forty: false });
         setError(null);
         setLoading(false);
       })
@@ -148,6 +164,7 @@ export function DiscountsBrowser({
         setLoading(false);
       });
     return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- view.tier is part of query
   }, [query, reload]);
 
   // Keep the URL in step so a filtered list can be shared or reloaded.
@@ -186,38 +203,56 @@ export function DiscountsBrowser({
     });
   };
 
-  const pagedTier: DiscountTier = view.tier ?? "rest";
-  const pagedItems = useMemo(() => {
+  /** A section's deals: the first batch plus any pages fetched since, once each. */
+  const itemsOf = (tier: DiscountTier) => {
     const seen = new Set<string>();
-    return [...data[pagedTier].items, ...more.items].filter((item) => {
+    return [...data[tier].items, ...more[tier].items].filter((item) => {
       if (seen.has(item.key)) return false;
       seen.add(item.key);
       return true;
     });
-  }, [data, pagedTier, more.items]);
-  const hasMore = pagedItems.length < data[pagedTier].count;
+  };
+  const pagedTier: DiscountTier = view.tier ?? "rest";
+  const pagedItems = itemsOf(pagedTier);
+  const halfItems = expanded.half ? itemsOf("half") : data.half.items;
+  const fortyItems = expanded.forty ? itemsOf("forty") : data.forty.items;
 
-  const loadMore = async () => {
+  const loadMore = async (tier: DiscountTier) => {
     if (moreLoading) return;
     const forQuery = query;
-    const nextPage = more.page + 1;
-    setMoreLoading(true);
+    const nextPage = more[tier].page + 1;
+    setMoreLoading(tier);
     try {
       const res = await fetch(
-        `/api/discounts${discountViewToQuery(view, { more: pagedTier, page: String(nextPage) })}`,
+        `/api/discounts${discountViewToQuery(view, { more: tier, page: String(nextPage) })}`,
         { cache: "no-store" },
       );
       if (!res.ok) throw new Error(String(res.status));
       const next: DiscountsResult = await res.json();
       if (queryRef.current !== forQuery) return;
-      setMore((m) => ({ items: [...m.items, ...next[pagedTier].items], page: nextPage }));
+      setMore((m) => ({ ...m, [tier]: { items: [...m[tier].items, ...next[tier].items], page: nextPage } }));
     } catch {
       setError("More discounts didn't load. Try again.");
     } finally {
-      setMoreLoading(false);
+      setMoreLoading(null);
     }
   };
 
+  /** See all / Show less on the half-off and 40% sections: grow or shrink the section where it is. */
+  const toggleSection = (tier: "half" | "forty") => {
+    const open = !expanded[tier];
+    setExpanded((e) => ({ ...e, [tier]: open }));
+    if (open) {
+      // The first row holds 12; fetch the first full page when there's more than that.
+      if (more[tier].page === 0 && data[tier].count > data[tier].items.length) void loadMore(tier);
+      return;
+    }
+    // Collapsing a long grid: bring the section's heading back under the fixed header.
+    requestAnimationFrame(() => {
+      const head = document.getElementById(`discounts-${tier}`);
+      if (head && head.getBoundingClientRect().top < 80) head.scrollIntoView({ block: "start" });
+    });
+  };
 
   const filtersActive = Boolean(
     view.filters.search.trim() ||
@@ -292,11 +327,17 @@ export function DiscountsBrowser({
   const forYou = data.tab === "for-you";
   const busy = cn("transition-opacity duration-fast", loading && "opacity-60");
 
-  const showMore = hasMore && (
-    <button type="button" onClick={loadMore} disabled={moreLoading} className={cn(PILL_BUTTON, "mt-6 lg:mx-auto lg:mt-9 lg:w-[280px]")}>
-      {moreLoading ? "Loading…" : "Show more"}
-    </button>
-  );
+  const showMore = (tier: DiscountTier, shown: number) =>
+    shown < data[tier].count && (
+      <button
+        type="button"
+        onClick={() => loadMore(tier)}
+        disabled={moreLoading !== null}
+        className={cn(PILL_BUTTON, "mt-6 lg:mx-auto lg:mt-9 lg:w-[280px]")}
+      >
+        {moreLoading === tier ? "Loading…" : "Show more"}
+      </button>
+    );
 
   return (
     <>
@@ -418,7 +459,7 @@ export function DiscountsBrowser({
                 ))}
               </ul>
             )}
-            {showMore}
+            {showMore(pagedTier, pagedItems.length)}
           </section>
         </Container>
       ) : (
@@ -436,27 +477,44 @@ export function DiscountsBrowser({
                   id="discounts-half"
                   title="Half off or more"
                   count={data.half.count}
-                  onSeeAll={data.half.count > 4 ? () => openTier("half") : undefined}
+                  onSeeAll={data.half.count > 4 ? () => toggleSection("half") : undefined}
+                  expanded={expanded.half}
                 />
-                {/* Phones swipe the row; desktop shows the first three or four. */}
-                <ul className="scrollbar-hide -mx-5 -my-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 py-1 lg:mx-0 lg:my-0 lg:grid lg:grid-cols-3 lg:gap-x-5 lg:gap-y-7 lg:overflow-visible lg:px-0 lg:py-0 xl:grid-cols-4">
-                  {data.half.items.map((item, i) => (
+                {/* Phones swipe the row; desktop shows the first three or four. See all turns it into a full grid. */}
+                <ul
+                  className={
+                    expanded.half
+                      ? "grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-8 xl:grid-cols-4"
+                      : "scrollbar-hide -mx-5 -my-1 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 py-1 lg:mx-0 lg:my-0 lg:grid lg:grid-cols-3 lg:gap-x-5 lg:gap-y-7 lg:overflow-visible lg:px-0 lg:py-0 xl:grid-cols-4"
+                  }
+                >
+                  {halfItems.map((item, i) => (
                     <li
                       key={item.key}
-                      className={cn("w-[240px] shrink-0 snap-start lg:w-auto", i >= 3 && "lg:max-xl:hidden", i >= 4 && "lg:hidden")}
+                      className={
+                        expanded.half
+                          ? "min-w-0"
+                          : cn("w-[240px] shrink-0 snap-start lg:w-auto", i >= 3 && "lg:max-xl:hidden", i >= 4 && "lg:hidden")
+                      }
                     >
                       <DealCard
                         item={item}
                         banks={bankLookup}
                         onOpen={setOpenItem}
-                        sizes="(min-width: 1280px) 270px, (min-width: 1024px) 30vw, 240px"
+                        sizes={
+                          expanded.half
+                            ? "(min-width: 1280px) 270px, (min-width: 1024px) 30vw, 50vw"
+                            : "(min-width: 1280px) 270px, (min-width: 1024px) 30vw, 240px"
+                        }
                         placeholder="bg-cream/10"
-                        photoClassName="h-[132px] lg:h-[168px]"
+                        photoClassName={expanded.half ? "h-[110px] lg:h-[168px]" : "h-[132px] lg:h-[168px]"}
+                        nameClassName={expanded.half ? "text-[15px] leading-5 lg:text-body lg:leading-[22px]" : undefined}
                         className="w-full"
                       />
                     </li>
                   ))}
                 </ul>
+                {expanded.half && showMore("half", halfItems.length)}
               </Container>
             </Section>
           )}
@@ -468,11 +526,12 @@ export function DiscountsBrowser({
                   id="discounts-forty"
                   title="40% off"
                   count={data.forty.count}
-                  onSeeAll={data.forty.count > 4 ? () => openTier("forty") : undefined}
+                  onSeeAll={data.forty.count > 4 ? () => toggleSection("forty") : undefined}
+                  expanded={expanded.forty}
                 />
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-4 lg:gap-y-6 xl:grid-cols-6">
-                  {data.forty.items.slice(0, 6).map((item, i) => (
-                    <li key={item.key} className={cn("min-w-0", i >= 4 && "max-xl:hidden")}>
+                  {(expanded.forty ? fortyItems : fortyItems.slice(0, 6)).map((item, i) => (
+                    <li key={item.key} className={cn("min-w-0", !expanded.forty && i >= 4 && "max-xl:hidden")}>
                       <DealCard
                         item={item}
                         banks={bankLookup}
@@ -485,6 +544,7 @@ export function DiscountsBrowser({
                     </li>
                   ))}
                 </ul>
+                {expanded.forty && showMore("forty", fortyItems.length)}
               </section>
             )}
 
@@ -502,7 +562,7 @@ export function DiscountsBrowser({
                     </li>
                   ))}
                 </ul>
-                {showMore}
+                {showMore("rest", pagedItems.length)}
               </section>
             )}
           </Container>
