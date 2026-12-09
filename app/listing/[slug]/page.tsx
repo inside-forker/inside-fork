@@ -4,6 +4,7 @@ import { getOptionalSessionUser } from "@/lib/auth/require-session";
 import { getListingCategoryIds } from "@/lib/listings/sync-listing-categories";
 import { loadPlacePage } from "@/lib/listings/place-page";
 import { PlaceView } from "@/components/listing/place/PlaceView";
+import { getWebAd } from "@/lib/ads/web";
 
 /** Public listing shell is cacheable; favorites live in client islands. */
 export const revalidate = 300;
@@ -43,12 +44,15 @@ export default async function ListingPage({ params }: ListingPageProps) {
     console.error("[listing-page] categoryIds query error:", err);
     return [] as number[];
   });
-  const place = await loadPlacePage(
-    listing,
-    categoryIds.length > 0 ? categoryIds : listing.category_id ? [Number(listing.category_id)] : [],
-  );
+  const [place, ad] = await Promise.all([
+    loadPlacePage(
+      listing,
+      categoryIds.length > 0 ? categoryIds : listing.category_id ? [Number(listing.category_id)] : [],
+    ),
+    getWebAd("web_place"),
+  ]);
 
-  return <PlaceView place={place} />;
+  return <PlaceView place={place} ad={ad} />;
 }
 
 // Generate metadata for SEO

@@ -7,6 +7,8 @@ import { PlanBand } from "@/components/listings/guide/PlanBand";
 import { PlaceRows } from "@/components/listings/guide/PlaceRows";
 import { ReadyLists } from "@/components/listings/guide/ReadyLists";
 import { cn } from "@/lib/utils";
+import type { WebAd } from "@/lib/ads/web";
+import { WebAdBanner } from "@/components/ads/WebAdBanner";
 import {
   PLANS,
   findPlan,
@@ -33,7 +35,14 @@ function reducedMotion(): boolean {
  * places as rows with a pink Show more, then ready-made lists. Every change
  * refetches from /api/listings/guide and keeps the URL in step.
  */
-export function PlacesBrowser({ initialData }: { initialData: PlacesResult }) {
+export function PlacesBrowser({
+  initialData,
+  ad,
+}: {
+  initialData: PlacesResult;
+  /** The ad booked under the places list (Admin > Ad Management), or null. */
+  ad: WebAd | null;
+}) {
   const [data, setData] = useState(initialData);
   const [view, setView] = useState(initialData.view);
   const [search, setSearch] = useState(initialData.view.search);
@@ -257,6 +266,8 @@ export function PlacesBrowser({ initialData }: { initialData: PlacesResult }) {
             </button>
           )}
         </section>
+
+        {ad && <WebAdBanner ad={ad} className="pt-12 lg:pt-14" />}
 
         <div className="pt-12 lg:pt-14">
           <ReadyLists lists={data.lists} onOpen={openList} />

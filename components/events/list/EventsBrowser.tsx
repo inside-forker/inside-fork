@@ -10,6 +10,8 @@ import { FilterMenu } from "@/components/events/list/FilterMenu";
 import { SearchDock } from "@/components/layout/SearchDock";
 import type { EventListItem } from "@/lib/events/list";
 import { cn } from "@/lib/utils";
+import type { WebAd } from "@/lib/ads/web";
+import { WebAdBanner } from "@/components/ads/WebAdBanner";
 import type { KarachiToday } from "@/lib/events/datetime";
 import {
   NO_FILTERS,
@@ -114,6 +116,7 @@ export function EventsBrowser({
   today,
   initialFilters,
   spotlightId,
+  ad,
 }: {
   items: EventListItem[];
   areas: FilterOption[];
@@ -122,6 +125,8 @@ export function EventsBrowser({
   initialFilters: EventFilters;
   /** The admin-featured event for the band, or null for no band. */
   spotlightId: number | null;
+  /** The ad booked under the wall (Admin > Ad Management), or null. */
+  ad: WebAd | null;
 }) {
   const [filters, setFilters] = useState<EventFilters>(initialFilters);
   const update = (patch: Partial<EventFilters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -282,6 +287,7 @@ export function EventsBrowser({
             )}
           </div>
         )}
+        {ad && visible.length > 0 && <WebAdBanner ad={ad} className="mt-10 lg:mt-14" />}
       </div>
     </>
   );

@@ -8,6 +8,8 @@ import { SearchDock } from "@/components/layout/SearchDock";
 import { useAuthLinks } from "@/lib/auth/return-to";
 import { AUTH_CHANGED_EVENT } from "@/lib/auth/client-events";
 import { cn } from "@/lib/utils";
+import type { WebAd } from "@/lib/ads/web";
+import { WebAdBanner } from "@/components/ads/WebAdBanner";
 import {
   DISCOUNT_CATEGORIES,
   NO_DISCOUNT_FILTERS,
@@ -94,12 +96,15 @@ export function DiscountsBrowser({
   initialView,
   banks,
   openAddCard,
+  ad,
 }: {
   initialData: DiscountsResult;
   initialView: DiscountView;
   banks: DiscountBank[];
   /** Back from signing in via Add a card (`?add=1`). */
   openAddCard: boolean;
+  /** The ad booked after the half-off band (Admin > Ad Management), or null. */
+  ad: WebAd | null;
 }) {
   const { loginHref } = useAuthLinks();
   const addCardHref = `/login?next=${encodeURIComponent("/discounts?add=1")}`;
@@ -521,6 +526,7 @@ export function DiscountsBrowser({
           )}
 
           <Container className={cn(DISCOUNTS_WRAP, "pb-12 lg:pb-16")}>
+            {ad && <WebAdBanner ad={ad} className="pt-7 lg:pt-10" />}
             {data.forty.items.length > 0 && (
               <section aria-labelledby="discounts-forty" aria-busy={loading} className={cn(busy, "pt-7 lg:pt-10")}>
                 <SectionHead

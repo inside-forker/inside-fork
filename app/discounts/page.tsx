@@ -3,6 +3,7 @@ import { getSessionFromCookies } from "@/lib/auth/session";
 import { loadDiscountBanks, loadDiscounts } from "@/lib/discounts/catalog";
 import { parseDiscountView } from "@/lib/discounts/types";
 import { DiscountsBrowser } from "@/components/discounts/DiscountsBrowser";
+import { getWebAd } from "@/lib/ads/web";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +27,10 @@ export default async function DiscountsPage({ searchParams }: DiscountsPageProps
   const view = parseDiscountView(params);
 
   try {
-    const [data, banks] = await Promise.all([
+    const [data, banks, ad] = await Promise.all([
       loadDiscounts(view, { userId: session?.userId ?? null }),
       loadDiscountBanks(),
+      getWebAd("web_discounts"),
     ]);
     return (
       <div className="min-h-screen bg-background">
@@ -37,6 +39,7 @@ export default async function DiscountsPage({ searchParams }: DiscountsPageProps
           initialView={view}
           banks={banks}
           openAddCard={params.add === "1"}
+          ad={ad}
         />
       </div>
     );

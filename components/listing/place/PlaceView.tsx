@@ -13,6 +13,8 @@ import { PlaceReviews } from "@/components/listing/place/PlaceReviews";
 import { PlaceTitle } from "@/components/listing/place/PlaceTitle";
 import type { PlacePageData, PlacePhoto } from "@/lib/listings/place-page";
 import { cn } from "@/lib/utils";
+import type { WebAd } from "@/lib/ads/web";
+import { WebAdBanner } from "@/components/ads/WebAdBanner";
 
 const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
 const SECTION_TITLE = "text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-[26px] lg:leading-8";
@@ -119,7 +121,14 @@ function MenuStrip({ pages, onOpen }: { pages: PlacePhoto[]; onOpen: (i: number)
  * band second (menu, or photos when there's no menu, beside hours and
  * address), card offers on white in the middle, then reviews and places like it.
  */
-export function PlaceView({ place }: { place: PlacePageData }) {
+export function PlaceView({
+  place,
+  ad,
+}: {
+  place: PlacePageData;
+  /** The ad booked above similar places (Admin > Ad Management), or null. */
+  ad: WebAd | null;
+}) {
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [reporting, setReporting] = useState(false);
   const hasMenu = place.menu.length > 0;
@@ -187,6 +196,7 @@ export function PlaceView({ place }: { place: PlacePageData }) {
         <div className="pt-8 lg:pt-12">
           <PlaceReviews place={place} onPhoto={(items, index) => setViewer({ title: "Review photos", items, index })} />
         </div>
+        {ad && <WebAdBanner ad={ad} className="pt-8 lg:pt-12" />}
         {place.similar.length > 0 && (
           <section aria-labelledby="similar-title" className="pt-8 lg:pt-12">
             <h2 id="similar-title" className="mb-3.5 text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:mb-4 lg:text-xl lg:leading-[26px]">

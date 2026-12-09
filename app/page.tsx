@@ -8,6 +8,9 @@ import { LandingApp } from "@/components/landing/LandingApp";
 import { LandingGetListed } from "@/components/landing/LandingGetListed";
 import { getLandingAreas, getLandingBanks, getLandingCategories } from "@/lib/homepage/landing";
 import { loadEventsList } from "@/lib/events/list";
+import { getWebAd } from "@/lib/ads/web";
+import { WebAdBanner } from "@/components/ads/WebAdBanner";
+import { Container, Section } from "@/components/ds";
 
 export const metadata: Metadata = {
   title: "Inside Karachi - Places & Deals in Karachi",
@@ -24,7 +27,7 @@ export const revalidate = 300;
  * just above the ink footer.
  */
 export default async function Home() {
-  const [categories, events, banks, areas] = await Promise.all([
+  const [categories, events, banks, areas, ad] = await Promise.all([
     getLandingCategories(),
     loadEventsList().catch((error) => {
       console.error("Landing events failed:", error);
@@ -32,6 +35,7 @@ export default async function Home() {
     }),
     getLandingBanks(),
     getLandingAreas(),
+    getWebAd("web_home"),
   ]);
   const upcoming = events?.items.slice(0, 3) ?? [];
 
@@ -40,6 +44,13 @@ export default async function Home() {
       <LandingHero />
       <LandingCategories categories={categories} />
       {events && <LandingEvents events={upcoming} today={events.today} />}
+      {ad && (
+        <Section tone="white" size="sm" className="py-8 md:py-12">
+          <Container>
+            <WebAdBanner ad={ad} />
+          </Container>
+        </Section>
+      )}
       <LandingBanks data={banks} />
       <LandingAreas areas={areas} />
       <LandingApp />

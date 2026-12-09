@@ -9,6 +9,7 @@ import {
   attachListingImages,
 } from "@/lib/listings/query-paginated-listings";
 import { PlacesBrowser } from "@/components/listings/guide/PlacesBrowser";
+import { getWebAd } from "@/lib/ads/web";
 import { loadPlaces } from "@/lib/listings/guide";
 import {
   defaultPlanSlug,
@@ -65,8 +66,8 @@ export default async function ListingsPage({
 
   const view = parsePlacesView(resolvedSearchParams, defaultPlanSlug());
   try {
-    const data = await loadPlaces(view);
-    return <PlacesBrowser initialData={data} />;
+    const [data, ad] = await Promise.all([loadPlaces(view), getWebAd("web_listings")]);
+    return <PlacesBrowser initialData={data} ad={ad} />;
   } catch (error) {
     console.error("[listings guide] page load failed:", error instanceof Error ? error.message : error);
     return (
