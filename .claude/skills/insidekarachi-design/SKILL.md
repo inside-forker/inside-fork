@@ -32,6 +32,7 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
 - **Visual, not texty.** Lead with real photos, banners, colour and shape. Keep details to one or two lines, and keep descriptions short and clamped. Stacked text blocks, grey label/value boxes and a heading over every block read as "dumped".
 - **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions. On phones, the page title and search share one row.
 - **Hairlines, not outlines.** Borders are 1px `border-border` (#E5E7EB) or none. Never 2px ink outlines.
+- **Search is pinned, with a filter** (INSID-337, 9 Dec 2026). On every page, one search bar stays stuck to the top with a filter button beside it, following the app's flow. It replaces the phone bottom search pill (INSID-305). Its exact form waits on the round 2 pick on the search canvas.
 - **No carousels on the landing page.**
   - The homepage (`/`) has no carousels, hero sliders or horizontal scroll rows. It uses grids, photo bentos and short stacks.
   - Other pages may use a carousel where it helps.
