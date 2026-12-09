@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Percent, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Container } from "@/components/ds";
 import { cn } from "@/lib/utils";
 import type { DiscountBank, DiscountTab, SavedCardSummary } from "@/lib/discounts/types";
@@ -78,9 +78,10 @@ function StripButton({
 }
 
 /**
- * The reader's cards as small card art on white: All discounts, both (or all)
- * cards, each card, then Add. The picked one gets a pink ring, and one line
- * under it names it.
+ * For readers with cards: a For you / All discounts switch, like the app's,
+ * then their cards as small card art on white: both (or all) cards, each
+ * card, then Add. The picked one gets a pink ring, and one line under it
+ * names it.
  */
 function CardStrip({
   cards,
@@ -119,17 +120,32 @@ function CardStrip({
         : { name: allName, count: allCardsCount };
   const art = "absolute h-[22px] w-[34px] lg:h-[27px] lg:w-[42px]";
 
+  const tabs = [
+    { key: "for-you", label: "For you", on: forYou, onClick: () => onPickCard(null) },
+    { key: "all", label: "All discounts", on: !forYou, onClick: onShowAll },
+  ];
+
   return (
-    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-5">
+    <>
+      <div role="tablist" aria-label="Which discounts" className="mb-3 flex rounded-full bg-muted p-[3px] lg:mb-4 lg:w-[340px]">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={t.on}
+            onClick={t.onClick}
+            className={cn(
+              "flex h-10 min-w-0 flex-1 items-center justify-center rounded-full px-2 text-small font-semibold outline-none transition-colors duration-fast focus-visible:ring-2 focus-visible:ring-primary",
+              t.on ? "bg-primary text-primary-foreground" : "text-foreground",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-5">
       <div role="group" aria-label="Your cards" className="scrollbar-hide -m-1 flex gap-2.5 overflow-x-auto p-1 lg:gap-3">
-        <StripButton
-          on={!forYou}
-          label={`All discounts, ${offers(totalOffers)}`}
-          onClick={onShowAll}
-          className="bg-muted text-foreground"
-        >
-          <Percent className="h-[18px] w-[18px] lg:h-5 lg:w-5" aria-hidden="true" />
-        </StripButton>
         {cards.length > 1 && (
           <StripButton
             on={forYou && card === null}
@@ -175,7 +191,8 @@ function CardStrip({
           Edit cards
         </button>
       </p>
-    </div>
+      </div>
+    </>
   );
 }
 
