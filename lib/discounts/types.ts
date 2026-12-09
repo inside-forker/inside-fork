@@ -80,11 +80,15 @@ export interface DiscountItem {
   category: string;
   /** Bank ids whose logos sit on the card (at most three). */
   logos: number[];
-  /** "Meezan · 24 branches", "Both cards · DHA". */
-  meta: string;
+  /** Who the best offer is for: "Your Meezan Platinum Visa", "Both your cards", "Meezan, HBL". */
+  who: string | null;
+  /** Where: "24 branches" or the branch's area. */
+  where: string | null;
+  /** One of the reader's saved cards unlocks the best offer. */
+  yours: boolean;
   /** Branches with any offer in scope. */
   branchCount: number;
-  /** The place's page when there is a single branch. */
+  /** The place's page; for a chain, the branch with the best offer. Null when the deal has no place. */
   slug: string | null;
   endsInDays: number | null;
 }

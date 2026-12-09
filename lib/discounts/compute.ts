@@ -243,21 +243,26 @@ function summarize(group: Prepared[], ctx: BuildContext): DiscountItem {
   const top = best ?? group;
   const lead = top[0];
 
-  // Who the best offer is for: the reader's matching cards, or the banks.
+  // Who the best offer is for: like the app, the reader's own card when one
+  // unlocks it (on either tab), otherwise the banks.
   let logos: number[];
   let who: string | null;
-  if (ctx.matched) {
-    const cards: SavedCard[] = [];
-    for (const p of top) {
-      for (const c of ctx.matched.get(p.deal.id) ?? []) if (!cards.includes(c)) cards.push(c);
-    }
+  const cards: SavedCard[] = [];
+  for (const p of top) {
+    const hits = ctx.matched ? (ctx.matched.get(p.deal.id) ?? []) : matchCards(p.deal, ctx.scopeCards);
+    for (const c of hits) if (!cards.includes(c)) cards.push(c);
+  }
+  const yours = cards.length > 0;
+  if (yours) {
     logos = [...new Set(cards.map((c) => c.bankId))].slice(0, 3);
     const everyCard = ctx.scopeCards.length > 1 && ctx.scopeCards.every((c) => cards.includes(c));
     who = everyCard
       ? ctx.scopeCards.length === 2
-        ? "Both cards"
+        ? "Both your cards"
         : "All your cards"
-      : [...new Set(cards.map((c) => shortBankName(c.bankName)))].join(", ") || null;
+      : cards.length === 1
+        ? `Your ${cardCaption(cards[0])}`
+        : `${cards.length} of your cards`;
   } else {
     const banks: number[] = [];
     for (const p of top) for (const id of p.banks) if (!banks.includes(id)) banks.push(id);
@@ -278,9 +283,12 @@ function summarize(group: Prepared[], ctx: BuildContext): DiscountItem {
     image: (top.find((p) => p.deal.imageUrl) ?? group.find((p) => p.deal.imageUrl))?.deal.imageUrl ?? null,
     category: lead.deal.category,
     logos,
-    meta: [who, where].filter(Boolean).join(" · "),
+    who,
+    where,
+    yours,
     branchCount: allBranches,
-    slug: allBranches === 1 ? (lead.deal.listingSlug ?? null) : null,
+    // Like the app, a tap opens the place. A chain opens the branch with its best offer.
+    slug: (top.find((p) => p.deal.listingSlug) ?? group.find((p) => p.deal.listingSlug))?.deal.listingSlug ?? null,
     endsInDays: minDays(top.map((p) => p.deal.expiryDaysLeft)),
   };
 }

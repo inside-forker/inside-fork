@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { DiscountBank, DiscountItem } from "@/lib/discounts/types";
 
@@ -64,7 +65,7 @@ function BankLogos({ ids, banks }: { ids: number[]; banks: BankLookup }) {
   );
 }
 
-/** Bank logos and "Meezan · 24 branches". */
+/** Bank logos and "Meezan · 24 branches", or "Your Meezan Platinum Visa · DHA" in bold when it's the reader's card. */
 export function DealMeta({
   item,
   banks,
@@ -77,7 +78,11 @@ export function DealMeta({
   return (
     <span className={cn("flex min-w-0 items-center gap-1.5 text-muted-foreground", className)}>
       <BankLogos ids={item.logos} banks={banks} />
-      <span className="truncate">{item.meta}</span>
+      <span className="truncate">
+        {item.who && <span className={cn(item.yours && "font-semibold text-foreground")}>{item.who}</span>}
+        {item.who && item.where && " · "}
+        {item.where}
+      </span>
     </span>
   );
 }
@@ -129,6 +134,35 @@ function DealPhoto({
   );
 }
 
+/**
+ * What a card is: a link to its place page, like a tap in the app. Only a
+ * deal with no place falls back to the sheet.
+ */
+function DealTap({
+  item,
+  onOpen,
+  className,
+  children,
+}: {
+  item: DiscountItem;
+  onOpen: (item: DiscountItem) => void;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (item.slug) {
+    return (
+      <Link href={`/listing/${item.slug}`} prefetch={false} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" onClick={() => onOpen(item)} className={className}>
+      {children}
+    </button>
+  );
+}
+
 const CARD_FOCUS =
   "rounded-media outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
@@ -162,16 +196,16 @@ export function DealCard({
   className?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(item)}
+    <DealTap
+      item={item}
+      onOpen={onOpen}
       className={cn("group block min-w-0 text-left text-foreground", CARD_FOCUS, className)}
     >
       <DealPhoto item={item} sizes={sizes} placeholder={placeholder} className={cn("w-full rounded-media", photoClassName)} />
       <span className="mt-2.5 block text-[15px] font-bold leading-5">{offerLabel(item)}</span>
       <span className={cn("block truncate font-semibold", nameClassName)}>{item.brand}</span>
       <DealMeta item={item} banks={banks} className="mt-0.5 text-data" />
-    </button>
+    </DealTap>
   );
 }
 
@@ -186,9 +220,9 @@ export function DealRow({
   onOpen: (item: DiscountItem) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(item)}
+    <DealTap
+      item={item}
+      onOpen={onOpen}
       className={cn("group flex w-full min-w-0 items-center gap-3 text-left text-foreground", CARD_FOCUS)}
     >
       <DealPhoto item={item} sizes="88px" className="h-[66px] w-[88px] shrink-0 rounded-media" />
@@ -197,6 +231,6 @@ export function DealRow({
         <span className="block truncate text-[15px] font-semibold leading-5">{item.brand}</span>
         <DealMeta item={item} banks={banks} className="mt-0.5 text-label lg:text-data" />
       </span>
-    </button>
+    </DealTap>
   );
 }
