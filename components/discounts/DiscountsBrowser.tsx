@@ -327,13 +327,14 @@ export function DiscountsBrowser({
   const forYou = data.tab === "for-you";
   const busy = cn("transition-opacity duration-fast", loading && "opacity-60");
 
-  const showMore = (tier: DiscountTier, shown: number) =>
+  /** `className` restyles it, e.g. for the black half-off band, which keeps the light `muted` fill. */
+  const showMore = (tier: DiscountTier, shown: number, className?: string) =>
     shown < data[tier].count && (
       <button
         type="button"
         onClick={() => loadMore(tier)}
         disabled={moreLoading !== null}
-        className={cn(PILL_BUTTON, "mt-6 lg:mx-auto lg:mt-9 lg:w-[280px]")}
+        className={cn(PILL_BUTTON, "mt-6 lg:mx-auto lg:mt-9 lg:w-[280px]", className)}
       >
         {moreLoading === tier ? "Loading…" : "Show more"}
       </button>
@@ -514,7 +515,7 @@ export function DiscountsBrowser({
                     </li>
                   ))}
                 </ul>
-                {expanded.half && showMore("half", halfItems.length)}
+                {expanded.half && showMore("half", halfItems.length, "bg-cream/10 hover:bg-cream/20")}
               </Container>
             </Section>
           )}
