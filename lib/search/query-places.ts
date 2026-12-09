@@ -44,6 +44,9 @@ export type QueryPlacesResult = {
   listings_offset: number;
   listings_limit: number;
   listings_has_more: boolean;
+  /** Matching places and upcoming events on their own; null when not searched. */
+  place_total: number | null;
+  event_total: number | null;
 };
 
 export class PlacesSearchValidationError extends Error {
@@ -218,6 +221,8 @@ export async function queryPlaces(
       listings_offset: offset,
       listings_limit: limit,
       listings_has_more: eventsRes.hasMore,
+      place_total: null,
+      event_total: eventsRes.total,
     };
   }
 
@@ -564,5 +569,7 @@ export async function queryPlaces(
     listings_offset: offset,
     listings_limit: limit,
     listings_has_more: listingsHasMore || (eventsRes?.hasMore ?? false),
+    place_total: listingTotal,
+    event_total: eventsRes ? eventsRes.total : null,
   };
 }

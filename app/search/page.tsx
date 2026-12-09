@@ -1,22 +1,35 @@
-"use client";
-
 import { Suspense } from "react";
-import { Loader2 } from "lucide-react";
-import SearchPageContent from "./SearchPageContent";
+import { loadEventsList } from "@/lib/events/list";
+import { getLandingCategories } from "@/lib/homepage/landing";
+import SearchPageContent, { type SearchNextEvent } from "./SearchPageContent";
 
-export default function SearchPage() {
+export const revalidate = 300;
+
+/** The soonest event with tickets (else the soonest), as on /events. */
+async function loadNextEvent(): Promise<SearchNextEvent | null> {
+  try {
+    const { items } = await loadEventsList();
+    const item = items.find((i) => i.priceLabel) ?? items[0];
+    if (!item) return null;
+    return {
+      slug: item.slug,
+      name: item.name,
+      dateLabel: item.dateLabel,
+      priceLabel: item.priceLabel,
+      banner: item.banner,
+    };
+  } catch (error) {
+    console.error("Search page next event failed:", error);
+    return null;
+  }
+}
+
+export default async function SearchPage() {
+  const [categories, nextEvent] = await Promise.all([getLandingCategories(), loadNextEvent()]);
+
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <div className="text-center space-y-4">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-            <p className="text-muted-foreground">Loading search...</p>
-          </div>
-        </div>
-      }
-    >
-      <SearchPageContent />
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <SearchPageContent categories={categories} nextEvent={nextEvent} />
     </Suspense>
   );
 }

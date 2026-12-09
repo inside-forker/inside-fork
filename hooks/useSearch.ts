@@ -5,7 +5,16 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { recordAnalyticsEvent } from "@/lib/analytics/client";
 
-export type SearchEntityType = "all" | "places" | "events";
+export type SearchEntityType = "all" | "places" | "events" | "guides";
+
+/** Matches per type for the current query; null where not searched yet. */
+export interface SearchCounts {
+  places: number | null;
+  events: number | null;
+  guides: number | null;
+}
+
+const NO_COUNTS: SearchCounts = { places: null, events: null, guides: null };
 
 export interface SearchResult {
   id: number;
@@ -18,6 +27,12 @@ export interface SearchResult {
   avg_rating?: number | null;
   review_count?: number | null;
   distance_meters?: number | null;
+  image_url?: string | null;
+  /** Places: "Clifton", from the address. */
+  area?: string | null;
+  /** Events: "Fri 11 Dec" and "From Rs 2,800". */
+  date_label?: string | null;
+  price_label?: string | null;
 }
 
 interface UseSearchProps {
@@ -46,6 +61,8 @@ interface UseSearchReturn {
   searchType: SearchEntityType;
   setSearchType: (type: SearchEntityType) => void;
   totalResults: number;
+  /** Totals per type for this query, kept as the type changes. */
+  counts: SearchCounts;
 }
 
 type ApiSearchResult = {
@@ -61,6 +78,10 @@ type ApiSearchResult = {
   avg_rating?: number | null;
   review_count?: number | null;
   distance_meters?: number | null;
+  image_url?: string | null;
+  area?: string | null;
+  date_label?: string | null;
+  price_label?: string | null;
 };
 
 function mapApiResult(result: ApiSearchResult): SearchResult {
@@ -75,6 +96,10 @@ function mapApiResult(result: ApiSearchResult): SearchResult {
     avg_rating: result.avg_rating ?? null,
     review_count: result.review_count ?? null,
     distance_meters: result.distance_meters ?? null,
+    image_url: result.image_url ?? null,
+    area: result.area ?? null,
+    date_label: result.date_label ?? null,
+    price_label: result.price_label ?? null,
   };
 }
 
@@ -103,6 +128,8 @@ export function useSearch({
   const [searchType, setSearchType] = useState<SearchEntityType>(typeProp);
   const [hasMore, setHasMore] = useState(false);
   const [totalResults, setTotalResults] = useState(0);
+  const [counts, setCounts] = useState<SearchCounts>(NO_COUNTS);
+  const countsQueryRef = useRef("");
   const offsetRef = useRef(0);
   const requestIdRef = useRef(0);
 
@@ -167,6 +194,18 @@ export function useSearch({
         setSearchResults(transformedResults);
         setHasMore(Boolean(data.listings_has_more));
         setTotalResults(Number(data.total ?? transformedResults.length));
+        // Keep the other types' totals while the same query changes type.
+        const fresh = data.counts as Partial<SearchCounts> | undefined;
+        const sameQuery = countsQueryRef.current === query;
+        countsQueryRef.current = query;
+        setCounts((prev) => {
+          const base = sameQuery ? prev : NO_COUNTS;
+          return {
+            places: fresh?.places ?? base.places,
+            events: fresh?.events ?? base.events,
+            guides: fresh?.guides ?? base.guides,
+          };
+        });
         offsetRef.current =
           Number(data.listings_offset ?? 0) +
           Number(data.listings_limit ?? limit);
@@ -254,8 +293,13 @@ export function useSearch({
 
         const page: SearchResult[] = (data.results as ApiSearchResult[])
           .map(mapApiResult)
-          // Posts are only appended on offset 0; ignore if API ever sends more
-          .filter((r) => r.type === "listing" || r.type === "event");
+          // Posts are only appended on offset 0 (except the Guides type);
+          // ignore if API ever sends more
+          .filter((r) =>
+            searchType === "guides"
+              ? r.type === "post"
+              : r.type === "listing" || r.type === "event",
+          );
 
         setSearchResults((prev) => {
           const seen = new Set(prev.map((r) => `${r.type}-${r.id}`));
@@ -319,5 +363,6 @@ export function useSearch({
     searchType,
     setSearchType,
     totalResults,
+    counts,
   };
 }
