@@ -875,6 +875,10 @@ export function CheckoutClient() {
           <Lock className="h-3 w-3" />
           You pay on PayFast in the next step
         </p>
+        <p className="mx-auto max-w-sm font-medium text-foreground">
+          Paying with EasyPaisa or JazzCash? Keep the app open and approve
+          the payment request straight away, or it times out.
+        </p>
         <p className="text-[11px]">
           By continuing, you agree to our Terms of Service and Privacy Policy.
         </p>
