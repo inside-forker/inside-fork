@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import {
-  ServicePolicyHero,
-  ServicePolicyContent,
-  ServicePolicyContact,
-} from "@/components/service-policy";
+import { PolicyPage } from "@/components/policy/PolicyPage";
+import { SERVICE_POLICY } from "@/lib/policies";
 
 export const metadata: Metadata = {
   title: "Service Policy - Inside Karachi | Digital Service Terms",
@@ -27,11 +24,5 @@ export const metadata: Metadata = {
 };
 
 export default function ServicePolicyPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <ServicePolicyHero />
-      <ServicePolicyContent />
-      <ServicePolicyContact />
-    </div>
-  );
+  return <PolicyPage policy={SERVICE_POLICY} />;
 }

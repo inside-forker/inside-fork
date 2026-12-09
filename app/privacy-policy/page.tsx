@@ -1,9 +1,6 @@
 import { Metadata } from "next";
-import {
-  PrivacyPolicyHero,
-  PrivacyPolicyContent,
-  PrivacyPolicyContact,
-} from "@/components/privacy-policy";
+import { PolicyPage } from "@/components/policy/PolicyPage";
+import { PRIVACY_POLICY } from "@/lib/policies";
 
 export const metadata: Metadata = {
   title: "Privacy Policy - Inside Karachi | Your Data Protection",
@@ -26,16 +23,5 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Hero section */}
-      <PrivacyPolicyHero />
-
-      {/* Main Content Sections */}
-      <PrivacyPolicyContent />
-
-      {/* Contact Information */}
-      <PrivacyPolicyContact />
-    </div>
-  );
+  return <PolicyPage policy={PRIVACY_POLICY} />;
 }

@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import {
-  RefundPolicyHero,
-  RefundPolicyContent,
-  RefundPolicyContact,
-} from "@/components/refund-policy";
+import { PolicyPage } from "@/components/policy/PolicyPage";
+import { REFUND_POLICY } from "@/lib/policies";
 
 export const metadata: Metadata = {
   title: "Refund Policy - Inside Karachi",
@@ -19,11 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function RefundPolicyPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <RefundPolicyHero />
-      <RefundPolicyContent />
-      <RefundPolicyContact />
-    </div>
-  );
+  return <PolicyPage policy={REFUND_POLICY} />;
 }

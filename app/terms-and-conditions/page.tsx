@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import {
-  TermsAndConditionsHero,
-  TermsAndConditionsContent,
-  TermsAndConditionsContact,
-} from "@/components/terms-and-conditions";
+import { PolicyPage } from "@/components/policy/PolicyPage";
+import { TERMS_POLICY } from "@/lib/policies";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions - Inside Karachi | Legal Terms of Service",
@@ -27,11 +24,5 @@ export const metadata: Metadata = {
 };
 
 export default function TermsAndConditionsPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <TermsAndConditionsHero />
-      <TermsAndConditionsContent />
-      <TermsAndConditionsContact />
-    </div>
-  );
+  return <PolicyPage policy={TERMS_POLICY} />;
 }
