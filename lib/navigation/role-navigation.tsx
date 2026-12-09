@@ -25,6 +25,7 @@ import {
   Link2,
   UserPlus,
   Sparkles,
+  Megaphone,
   FolderTree,
   Files,
   Copy,
@@ -134,6 +135,7 @@ export const adminNavigation: RoleNavItem[] = [
   { name: "Gamification", href: "/admin/gamification", icon: Trophy, description: "Manage ranks & badges" },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3, description: "Platform-wide analytics" },
   { name: "App Layout", href: "/admin/app-layout", icon: Sparkles, description: "Hero slides and which feed sections appear in the app" },
+  { name: "Ad Management", href: "/admin/ads", icon: Megaphone, description: "Partner ads in the app and on the website" },
   { name: "Mobile Events", href: "/admin/mobile-events", icon: Smartphone, description: "Screen views & search activity" },
   { name: "Offer Redemptions", href: "/admin/redemptions", icon: Ticket, description: "Platform redemption GMV & validate codes" },
   { name: "Segments", href: "/admin/segments", icon: Layers, description: "Segment membership counts" },
@@ -249,6 +251,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { href: "/admin/gamification", label: "Gamification" },
       { href: "/admin/app-layout", label: "App layout" },
+      { href: "/admin/ads", label: "Ads" },
       { href: "/admin/segments", label: "Segments" },
     ],
   },
