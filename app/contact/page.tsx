@@ -1,8 +1,7 @@
 import { Metadata } from "next";
-import { ContactHero } from "@/components/contact/ContactHero";
-import ContactForm from "@/components/contact/ContactForm";
-import MapCard from "@/components/contact/MapCard";
-import ContactInfo from "@/components/contact/ContactInfo";
+import { ContactView, type ContactTopic } from "@/components/contact/ContactView";
+import { SupportPage } from "@/components/support/SupportKit";
+import { getOptionalSessionUser } from "@/lib/auth/require-session";
 
 export const metadata: Metadata = {
   title: "Contact Us - Inside Karachi | Get in Touch",
@@ -15,20 +14,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ContactPage() {
+/** `/contact?subject=refund` (from a policy page) opens on the matching topic. */
+const SUBJECT_TOPIC: Record<string, ContactTopic> = {
+  refund: "Bookings & refunds",
+  problem: "Report a problem",
+  business: "List my business",
+  feedback: "Feedback",
+};
+
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [params, session] = await Promise.all([searchParams, getOptionalSessionUser({ withProfile: true })]);
+  const subject = typeof params.subject === "string" ? params.subject : "";
+  const name = session?.profile?.full_name ?? (typeof session?.profile?.username === "string" ? session.profile.username : "");
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <ContactHero />
-      
-      {/* Interactive Map Section */}
-      <MapCard />
-      
-      {/* Contact Form Section */}
-      <ContactForm />
-      
-      {/* Contact Information Section */}
-      <ContactInfo />
-    </div>
+    <SupportPage>
+      <ContactView
+        initialTopic={SUBJECT_TOPIC[subject] ?? "Question"}
+        defaultName={name ?? ""}
+        defaultEmail={session?.user.email ?? ""}
+      />
+    </SupportPage>
   );
 }

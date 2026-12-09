@@ -1,8 +1,6 @@
 import { Metadata } from "next";
-import { MembershipHero } from "@/components/membership/MembershipHero";
-import { MembershipBenefits } from "@/components/membership/MembershipBenefits";
-import { MembershipForm } from "@/components/membership/MembershipForm";
-import { PremiumCTASection } from "@/components/membership/PremiumCTASection";
+import { MembershipView } from "@/components/membership/MembershipView";
+import { SupportPage } from "@/components/support/SupportKit";
 
 export const metadata: Metadata = {
   title: "Membership - Inside Karachi | Premium Business Growth",
@@ -25,18 +23,8 @@ export const metadata: Metadata = {
 
 export default function MembershipPage() {
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero section */}
-      <MembershipHero />
-
-      {/* Benefits Grid */}
-      <MembershipBenefits />
-
-      {/* Membership Application Form */}
-      <MembershipForm />
-
-      {/* Final CTA Section */}
-      <PremiumCTASection />
-    </div>
+    <SupportPage>
+      <MembershipView />
+    </SupportPage>
   );
 }
