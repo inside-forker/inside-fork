@@ -39,6 +39,46 @@ const TokenRequestSchema = z.object({
   transactionDescription: z.string().optional().default("Checkout"),
 });
 
+/**
+ * Leave a trace each time a booking is handed to PayFast (or fails to be), so
+ * an abandoned checkout shows whether the buyer reached PayFast. The callback
+ * still writes its own row with the provider transaction id. Never blocks
+ * payment: failures here are only logged.
+ */
+async function recordPayFastHandoff(
+  booking: { id: number | string; total_amount: number | string },
+  eventType: "gateway_request" | "error",
+  payload: Record<string, unknown>,
+): Promise<void> {
+  try {
+    const { rows } = await query<{ id: string }>(
+      `SELECT id FROM payments
+        WHERE booking_id = $1 AND gateway_code = 'payfast'
+          AND provider_transaction_id IS NULL
+        ORDER BY created_at ASC LIMIT 1`,
+      [booking.id],
+    );
+    let paymentId = rows[0]?.id;
+    if (!paymentId) {
+      const { rows: inserted } = await query<{ id: string }>(
+        `INSERT INTO payments (booking_id, gateway_code, amount, currency, status, normalized_status)
+         VALUES ($1, 'payfast', $2, 'PKR', 'AWAITING_DETAILS', 'awaiting_payment')
+         RETURNING id`,
+        [booking.id, booking.total_amount],
+      );
+      paymentId = inserted[0]?.id;
+    }
+    if (!paymentId) return;
+    await query(
+      `INSERT INTO payment_events (payment_id, event_type, payload)
+       VALUES ($1, $2::payment_event_type_enum, $3::jsonb)`,
+      [paymentId, eventType, JSON.stringify(payload)],
+    );
+  } catch (err) {
+    console.error("[PayFast Token] hand-off record failed (continuing):", err);
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Require authenticated session
@@ -203,7 +243,19 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Fetch token from PayFast API (server-to-server)
-    const tokenResponse = await fetchPayFastToken(basketId, amount);
+    let tokenResponse: Awaited<ReturnType<typeof fetchPayFastToken>>;
+    try {
+      tokenResponse = await fetchPayFastToken(basketId, amount);
+    } catch (tokenError) {
+      const message =
+        tokenError instanceof Error ? tokenError.message : String(tokenError);
+      await recordPayFastHandoff(booking, "error", {
+        stage: "token",
+        basket_id: basketId,
+        message: message.slice(0, 280),
+      });
+      throw tokenError;
+    }
 
     // 3. Public return URLs — never localhost in production (PayFast redirects here)
     const { successUrl, failureUrl, checkoutUrl, baseUrl } =
@@ -224,6 +276,13 @@ export async function POST(request: NextRequest) {
       checkoutUrl,
       userAgent, // Fraud check field
       userIp, // Fraud check field
+    });
+
+    // The payment page auto-submits these fields, so this marks the hand-off.
+    await recordPayFastHandoff(booking, "gateway_request", {
+      stage: "handoff",
+      basket_id: basketId,
+      amount,
     });
 
     // 5. Return ready-to-use form fields to client
