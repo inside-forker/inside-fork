@@ -35,6 +35,8 @@ export interface EventsListData {
   areas: FilterOption[];
   types: FilterOption[];
   today: KarachiToday;
+  /** The app's spotlight pick: the admin-featured event ranked highest (soonest on a tie), or null. */
+  spotlightId: number | null;
 }
 
 /** 16:9, for banners whose size can't be read. */
@@ -60,7 +62,7 @@ export async function toEventBanner(url: string | null | undefined): Promise<Eve
 /** Published events that haven't ended, soonest first, ready for /events. */
 export async function loadEventsList(now = new Date()): Promise<EventsListData> {
   const { rows } = await query(
-    `SELECT ${EVENT_CARD_SQL_COLUMNS}
+    `SELECT ${EVENT_CARD_SQL_COLUMNS}, e.featured_rank
      FROM ${EVENTS_FROM_SQL}
      WHERE e.status = 'published' AND e.end_time >= now()
      ORDER BY e.start_time ASC, e.id ASC
@@ -70,6 +72,19 @@ export async function loadEventsList(now = new Date()): Promise<EventsListData> 
     (r) => r.event_id != null && typeof r.event_name === "string" && typeof r.event_slug === "string" && r.start_time,
   );
   const ids = events.map((r) => Number(r.event_id));
+
+  // Same order as the app's featured feed: featured_rank high to low (unranked
+  // last), then soonest. Rows are already soonest first, so a tie keeps the first.
+  let spotlightId: number | null = null;
+  let spotlightRank = -Infinity;
+  for (const r of events) {
+    if (!r.is_featured) continue;
+    const rank = r.featured_rank == null ? -Infinity : Number(r.featured_rank);
+    if (spotlightId === null || rank > spotlightRank) {
+      spotlightId = Number(r.event_id);
+      spotlightRank = rank;
+    }
+  }
 
   const [{ rows: imageRows }, prices] = await Promise.all([
     ids.length
@@ -132,5 +147,6 @@ export async function loadEventsList(now = new Date()): Promise<EventsListData> 
     areas: EVENT_AREAS.filter((a) => usedAreas.has(a.key)).map((a) => ({ value: a.key, label: a.label })),
     types: [...types].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
     today: karachiToday(now),
+    spotlightId,
   };
 }

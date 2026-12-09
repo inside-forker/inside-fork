@@ -1,6 +1,7 @@
 import { EventsBrowser } from "@/components/events/list/EventsBrowser";
 import { loadEventsList } from "@/lib/events/list";
 import { parseEventFilters } from "@/lib/events/list-filters";
+import { getPageSectionsConfig } from "@/lib/page-sections/resolve";
 
 interface EventsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -8,8 +9,10 @@ interface EventsPageProps {
 
 /** /events: every upcoming event as its banner, with Date, Area, Type and Price filters. */
 export default async function EventsPage({ searchParams }: EventsPageProps) {
-  const [params, data] = await Promise.all([searchParams, loadEventsList()]);
+  const [params, data, sections] = await Promise.all([searchParams, loadEventsList(), getPageSectionsConfig()]);
   const initialFilters = parseEventFilters(params, { areas: data.areas, types: data.types });
+  // Admin > App Layout > Events > Featured switches the spotlight off here as in the app.
+  const spotlightId = sections.events.featured ? data.spotlightId : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -19,6 +22,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         types={data.types}
         today={data.today}
         initialFilters={initialFilters}
+        spotlightId={spotlightId}
       />
     </div>
   );

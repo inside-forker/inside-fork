@@ -113,12 +113,15 @@ export function EventsBrowser({
   types,
   today,
   initialFilters,
+  spotlightId,
 }: {
   items: EventListItem[];
   areas: FilterOption[];
   types: FilterOption[];
   today: KarachiToday;
   initialFilters: EventFilters;
+  /** The admin-featured event for the band, or null for no band. */
+  spotlightId: number | null;
 }) {
   const [filters, setFilters] = useState<EventFilters>(initialFilters);
   const update = (patch: Partial<EventFilters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -166,9 +169,10 @@ export function EventsBrowser({
     />
   ));
 
-  // The spotlight: the soonest event with tickets (else the soonest), only on
-  // the unfiltered list and only while the wall still has events under it.
-  const spotlight = !filtered && items.length >= 2 ? (items.find((item) => item.priceLabel) ?? items[0]) : null;
+  // The spotlight: the event an admin featured (as in the app), only on the
+  // unfiltered list and only while the wall still has events under it.
+  const spotlight =
+    !filtered && items.length >= 2 && spotlightId != null ? (items.find((item) => item.id === spotlightId) ?? null) : null;
 
   return (
     <>
