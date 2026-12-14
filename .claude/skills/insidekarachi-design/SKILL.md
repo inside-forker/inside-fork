@@ -57,9 +57,10 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - **/discounts is a browse page at /events scale** (round 12, direction C, 23 Nov 2026). Round 9's Y used the homepage's marketing scale (48px headings, a hero deal photo, deep padding) and looked awful built.
     - The top is the /events top on white: the title and search, then the grey filter pills.
     - Saved cards are a small strip of card art on white (All discounts, Both cards, each card, then Add), with a pink ring on the picked one and one line under it ("Both cards · 525 offers · Edit cards"). Guests see bank logos, the offer count and a pink "Add your card".
-    - Half off or more sits on a short black band that holds only those deals: a swipe row on phones, 3 to 4 across on desktop.
-    - 40% off is a grid of smaller cards on white, and the rest are rows with the photo on the left.
-    - Sections open with a small header (17–20px title, count, "See all →"), never the homepage `SectionHeader`. Cards in a section are all the same size: no lead or hero deal.
+    - Half off or more sits on a short black band that holds only those deals, as a sideways row (3 to 4 across on desktop, with arrows).
+    - 40% off is a sideways row of smaller cards on white, and the rest are rows with the photo on the left.
+    - **One endless page** (INSID-342, 14 Dec 2026, round 16 B). No See all, See more or Show more at any level, and nothing opens another page or a sheet to show more deals. The sideways rows load more as you swipe, the list loads more as you scroll, and both stop at the last deal. This holds on For you and on All discounts.
+    - Sections open with a small header (17–20px title and count), never the homepage `SectionHeader`. Cards in a section are all the same size: no lead or hero deal.
     - No cream band, no black header, and no black or cream cards on white.
   - Big deals get their own sections, and each section looks different.
   - Show each place once, led by its best offer. A chain's branches and other banks' offers go in the deal sheet.
