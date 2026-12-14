@@ -24,7 +24,8 @@ interface DiscountsPageProps {
  */
 export default async function DiscountsPage({ searchParams }: DiscountsPageProps) {
   const [params, session] = await Promise.all([searchParams, getSessionFromCookies()]);
-  const view = parseDiscountView(params);
+  // One page with every level: an old "See all" link (`?tier=`) opens the whole page.
+  const view = { ...parseDiscountView(params), tier: null };
 
   try {
     const [data, banks, ad] = await Promise.all([
