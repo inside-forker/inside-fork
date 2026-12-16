@@ -71,6 +71,12 @@ export async function GET() {
       description: category.description ?? null,
       isMandatory: category.is_mandatory,
       channels,
+      // What the kind sends when it is on by default, so a single on/off
+      // switch can turn it back on the way it shipped.
+      defaults: CHANNELS.reduce((acc, channel) => {
+        acc[channel] = Boolean(defaults?.[channel]);
+        return acc;
+      }, {} as NotificationChannelConfig),
     };
   });
 

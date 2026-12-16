@@ -2,9 +2,6 @@ import { query } from "@/lib/db";
 import { FEED_UNION_SQL, toItem, type ActivityFeedItem, type FeedRow } from "@/lib/activity/feed";
 import { formatEventDateLine } from "@/lib/events/datetime";
 import { toEventBanner, type EventBanner } from "@/lib/events/list";
-import { areaLabel, placeAreaKey } from "@/lib/listings/plans";
-import { loadDiscounts } from "@/lib/discounts/catalog";
-import { parseDiscountView } from "@/lib/discounts/types";
 
 /**
  * Data for the member's Profile page (/dashboard for the `user` role): who
@@ -78,25 +75,13 @@ export interface UpcomingTicket {
   banner: EventBanner | null;
 }
 
-export interface SavedPlace {
-  id: number;
-  name: string;
-  href: string;
-  area: string | null;
-  image: string | null;
-}
-
 export interface AccountOverview {
   name: string;
   avatarUrl: string | null;
   memberSince: string | null;
   rank: AccountRank;
-  counts: AccountCounts & {
-    /** Offers the member's saved cards unlock; null with no saved cards. */
-    deals: number | null;
-  };
+  counts: AccountCounts;
   upcoming: UpcomingTicket[];
-  saved: SavedPlace[];
   activity: ActivityFeedItem[];
 }
 
@@ -117,7 +102,16 @@ function memberSinceLabel(iso: string | null | undefined): string | null {
   return `Member since ${d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" })}`;
 }
 
-async function loadRank(userId: string, xp: number): Promise<AccountRank> {
+export interface RankRung {
+  name: string;
+  slug: string | null;
+  iconSrc: string;
+  minXp: number;
+  current: boolean;
+}
+
+/** Every active rank, lowest first, with the member's current one marked. */
+export async function loadRankLadder(userId: string): Promise<RankRung[]> {
   const { rows } = await query(
     `SELECT r.id, r.name, r.slug, r.min_xp_required,
             EXISTS (SELECT 1 FROM public.user_ranks ur
@@ -127,12 +121,15 @@ async function loadRank(userId: string, xp: number): Promise<AccountRank> {
      ORDER BY r.min_xp_required ASC`,
     [userId],
   );
-  const ladder = rows.map((r) => ({
-    name: String(r.name),
-    slug: (r.slug as string | null) ?? null,
-    minXp: Number(r.min_xp_required ?? 0),
-    current: Boolean(r.is_current),
-  }));
+  return rows.map((r) => {
+    const name = String(r.name);
+    const slug = (r.slug as string | null) ?? null;
+    return { name, slug, iconSrc: rankIconSrc({ slug, name }), minXp: Number(r.min_xp_required ?? 0), current: Boolean(r.is_current) };
+  });
+}
+
+/** Where `xp` stands on the ladder: the current rank and progress to the next. */
+export function rankFromLadder(ladder: RankRung[], xp: number): AccountRank {
   // No user_ranks row (never assigned a starting rank): the highest rung their XP reaches.
   const current =
     ladder.find((r) => r.current) ?? [...ladder].reverse().find((r) => xp >= r.minXp) ?? ladder[0] ?? null;
@@ -146,6 +143,10 @@ async function loadRank(userId: string, xp: number): Promise<AccountRank> {
     next: next ? { name: next.name, minXp: next.minXp } : null,
     progress,
   };
+}
+
+async function loadRank(userId: string, xp: number): Promise<AccountRank> {
+  return rankFromLadder(await loadRankLadder(userId), xp);
 }
 
 async function loadUpcoming(userId: string): Promise<UpcomingTicket[]> {
@@ -190,28 +191,6 @@ async function loadUpcoming(userId: string): Promise<UpcomingTicket[]> {
   });
 }
 
-async function loadSaved(userId: string): Promise<SavedPlace[]> {
-  const { rows } = await query(
-    `SELECT l.id, l.name, l.slug, l.address,
-            (SELECT li.url FROM public.listing_images li WHERE li.listing_id = l.id
-              ORDER BY li.is_primary DESC NULLS LAST, li.display_order ASC
-              LIMIT 1) AS image
-     FROM public.favorite_listings fl
-     JOIN public.listings l ON l.id = fl.listing_id
-     WHERE fl.user_id = $1
-     ORDER BY fl.created_at DESC
-     LIMIT 4`,
-    [userId],
-  );
-  return rows.map((r) => ({
-    id: Number(r.id),
-    name: String(r.name),
-    href: `/listing/${r.slug}`,
-    area: areaLabel(placeAreaKey(r.address as string | null)),
-    image: (r.image as string | null) || null,
-  }));
-}
-
 async function loadActivity(userId: string): Promise<ActivityFeedItem[]> {
   const { rows } = await query(
     `SELECT feed.id, feed.kind, feed.reason, feed.points, feed.name,
@@ -222,15 +201,11 @@ async function loadActivity(userId: string): Promise<ActivityFeedItem[]> {
      LIMIT 5`,
     [userId],
   );
-  // The feed's hrefs are app routes; "/profile" is the app's edit screen.
+  // The feed's hrefs are app routes; "/profile" is the app's edit screen,
+  // which on the web is Settings.
   return (rows as FeedRow[]).map(toItem).map((item) =>
-    item.href === "/profile" ? { ...item, href: "/dashboard/profile" } : item,
+    item.href === "/profile" ? { ...item, href: "/dashboard/settings" } : item,
   );
-}
-
-async function loadDealsCount(userId: string): Promise<number | null> {
-  const data = await loadDiscounts(parseDiscountView({}), { userId });
-  return data.cards.length > 0 ? data.allCardsCount : null;
 }
 
 /** Runs `load`, logging and returning `fallback` on failure so one bad section never blanks the page. */
@@ -254,18 +229,15 @@ export async function loadAccountOverview(profile: ProfileInput): Promise<Accoun
     { name: "Explorer", iconSrc: rankIconSrc(null), xp, next: null, progress: 0 } as AccountRank,
   );
   const upcoming = await safe("upcoming", () => loadUpcoming(userId), [] as UpcomingTicket[]);
-  const saved = await safe("saved", () => loadSaved(userId), [] as SavedPlace[]);
   const activity = await safe("activity", () => loadActivity(userId), [] as ActivityFeedItem[]);
-  const deals = await safe("deals", () => loadDealsCount(userId), null as number | null);
 
   return {
     name: profile.full_name || profile.username || profile.email?.split("@")[0] || "Your name",
     avatarUrl: profile.avatar_url || null,
     memberSince: memberSinceLabel(profile.created_at),
     rank,
-    counts: { ...counts, deals },
+    counts,
     upcoming,
-    saved,
     activity,
   };
 }

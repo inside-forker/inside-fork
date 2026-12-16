@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
@@ -12,9 +13,11 @@ import {
   AccountChips,
   AccountEmpty,
   AccountPageHeader,
+  AccountSplit,
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@/components/account/AccountPage";
+import { NotificationKinds, kindIcon } from "@/components/account/NotificationKinds";
 import type { NotificationFeedItem, NotificationFeedStatusFilter } from "@/types/notifications.types";
 
 const STATUS_OPTIONS: { value: NotificationFeedStatusFilter; label: string }[] = [
@@ -43,11 +46,13 @@ function NotificationRow({
 
   return (
     <li className="border-b border-border last:border-0">
-      <div className="flex gap-3 py-4">
-        <span
-          aria-hidden="true"
-          className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", unread ? "bg-primary" : "bg-transparent")}
-        />
+      <div className="flex gap-3 py-3.5">
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted">
+          <Image src={`/assets/icons/${kindIcon(item.categorySlug)}.png`} alt="" width={28} height={28} className="h-7 w-7 object-contain" />
+          {unread && (
+            <span aria-hidden="true" className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary" />
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <button
             type="button"
@@ -122,7 +127,7 @@ export function PremiumNotificationsPage() {
   const filtered = activeStatus !== "all" || Boolean(searchValue.trim());
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <AccountPageHeader
         title="Notifications"
         meta={feed.unreadCount > 0 ? `${feed.unreadCount.toLocaleString("en-US")} unread` : "You're all caught up"}
@@ -140,6 +145,8 @@ export function PremiumNotificationsPage() {
         }
       />
 
+      <AccountSplit rail={<NotificationKinds />} railLast railLabel="Notification settings">
+      <section aria-label="Your notifications">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <AccountChips label="Show" options={STATUS_OPTIONS} value={activeStatus} onChange={onStatusChange} />
         <label className="relative block sm:w-64">
@@ -213,6 +220,8 @@ export function PremiumNotificationsPage() {
           </div>
         )}
       </div>
+      </section>
+      </AccountSplit>
     </div>
   );
 }

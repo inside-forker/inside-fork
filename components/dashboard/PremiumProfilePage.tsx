@@ -44,6 +44,13 @@ interface UserData {
 interface PremiumProfilePageProps {
   user: UserData;
   profile: ProfileData | null;
+  /**
+   * Inside the member's Settings (INSID-345): no page header or Cancel, a
+   * "Your details" heading, the home city shown read-only, and the delete
+   * row left to `DeleteAccountRow` below the page.
+   */
+  embedded?: boolean;
+  homeCity?: string | null;
 }
 
 const FIELD = "h-11 rounded-control";
@@ -143,7 +150,7 @@ function PasswordField({
   );
 }
 
-export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
+export function PremiumProfilePage({ user, profile, embedded = false, homeCity = null }: PremiumProfilePageProps) {
   const [isEditing] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -156,7 +163,7 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
   // Deep link from the public /delete-account page (and store-listing URL)
   // straight into the confirmation flow.
   React.useEffect(() => {
-    if (searchParams.get("openDelete") === "1") {
+    if (!embedded && searchParams.get("openDelete") === "1") {
       setShowDeleteDialog(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -518,12 +525,20 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
   };
 
   return (
-    <div className="max-w-2xl pb-10">
-      <AccountPageHeader
-        title="Edit profile"
-        meta={[user.email, `Member since ${memberSince.getFullYear()}`].filter(Boolean).join(" · ")}
-      />
+    <div className={embedded ? "flex max-w-2xl flex-col gap-8 lg:gap-12" : "max-w-2xl pb-10"}>
+      {!embedded && (
+        <AccountPageHeader
+          title="Edit profile"
+          meta={[user.email, `Member since ${memberSince.getFullYear()}`].filter(Boolean).join(" · ")}
+        />
+      )}
 
+      <section aria-labelledby={embedded ? "profile-details" : undefined}>
+      {embedded && (
+        <AccountSectionTitle>
+          <span id="profile-details">Your details</span>
+        </AccountSectionTitle>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -591,6 +606,16 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
             />
             {errors.phone && <p className={FIELD_ERROR}>{errors.phone.message}</p>}
           </div>
+
+          {embedded && (
+            <div className="space-y-1.5">
+              <Label htmlFor="home_city" className={FIELD_LABEL}>
+                Home city
+              </Label>
+              <Input id="home_city" value={homeCity || "Karachi"} disabled readOnly className={cn(FIELD, "bg-muted")} />
+              <p className="text-data text-muted-foreground">Used for what we show you.</p>
+            </div>
+          )}
 
           {profile?.role === "business_owner" && (
             <div className="space-y-1.5 md:col-span-2">
@@ -670,20 +695,32 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
           <button type="submit" disabled={isSaving || isUploading} className={PRIMARY_BUTTON}>
             {isSaving ? "Saving…" : "Save changes"}
           </button>
-          <Link href="/dashboard" className={QUIET_BUTTON}>
-            Cancel
-          </Link>
+          {!embedded && (
+            <Link href="/dashboard" className={QUIET_BUTTON}>
+              Cancel
+            </Link>
+          )}
         </div>
       </form>
+      </section>
 
-      <section aria-labelledby="profile-password" className="mt-12 border-t border-border pt-7">
+      <section aria-labelledby="profile-password" className={embedded ? undefined : "mt-12 border-t border-border pt-7"}>
         <AccountSectionTitle>
           <span id="profile-password">Password</span>
         </AccountSectionTitle>
         {!showPasswordForm ? (
-          <button type="button" onClick={() => setShowPasswordForm(true)} className={QUIET_BUTTON}>
-            Change password
-          </button>
+          embedded ? (
+            <div className="flex items-center justify-between gap-3 rounded-media border border-border p-3.5">
+              <span className="text-small text-muted-foreground">The password you sign in with</span>
+              <button type="button" onClick={() => setShowPasswordForm(true)} className={cn(QUIET_BUTTON, "h-10")}>
+                Change password
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowPasswordForm(true)} className={QUIET_BUTTON}>
+              Change password
+            </button>
+          )
         ) : (
           <form onSubmit={handlePasswordChange} className="space-y-4" noValidate>
             <PasswordField
@@ -759,6 +796,7 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
         )}
       </section>
 
+      {!embedded && (
       <section aria-labelledby="profile-delete" className="mt-12 border-t border-border pt-7">
         <AccountSectionTitle>
           <span id="profile-delete">Delete account</span>
@@ -774,8 +812,41 @@ export function PremiumProfilePage({ user, profile }: PremiumProfilePageProps) {
           Delete account
         </button>
       </section>
+      )}
 
-      <DeleteAccountDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)} />
+      {!embedded && <DeleteAccountDialog isOpen={showDeleteDialog} onClose={() => setShowDeleteDialog(false)} />}
+    </div>
+  );
+}
+
+/**
+ * The member's Settings ends with this: one quiet red link that opens the
+ * delete confirmation. It also opens straight away from the public
+ * /delete-account page (?openDelete=1).
+ */
+export function DeleteAccountRow() {
+  const [open, setOpen] = useState(false);
+  const searchParams = useSearchParams();
+
+  React.useEffect(() => {
+    if (searchParams.get("openDelete") === "1") setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="flex items-center gap-3 border-t border-border pt-4">
+      <Image src="/assets/icons/delete-account.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-11 items-center text-small font-semibold text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Delete account
+        </button>
+        <p className="-mt-2 text-data text-muted-foreground">Permanently delete your account and personal information.</p>
+      </div>
+      <DeleteAccountDialog isOpen={open} onClose={() => setOpen(false)} />
     </div>
   );
 }

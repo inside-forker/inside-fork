@@ -3,12 +3,10 @@ import { PremiumDashboardLayout } from "@/components/dashboard/PremiumDashboardL
 import { AdminShell } from "@/components/admin/ui/AdminShell";
 import { AccountShell } from "@/components/account/AccountShell";
 import { usesAdminShell } from "@/lib/navigation/role-navigation";
+import { isMemberAccount } from "@/lib/account/member";
 import { requireSessionUser } from "@/lib/auth/require-session";
 
 export const dynamic = "force-dynamic";
-
-/** Roles with their own dashboards; everyone else is a member with a Profile. */
-const DEDICATED_DASHBOARD_ROLES = ["organizer", "business_owner", "writer"];
 
 export default async function DashboardLayout({
   children,
@@ -31,8 +29,7 @@ export default async function DashboardLayout({
     );
   }
 
-  const activeRole = profile.active_role || profile.role || "";
-  if (!DEDICATED_DASHBOARD_ROLES.includes(activeRole)) {
+  if (isMemberAccount(profile)) {
     return <AccountShell userId={user.id}>{children}</AccountShell>;
   }
 
