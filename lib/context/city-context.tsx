@@ -2,9 +2,10 @@
 
 /**
  * City Context
- * Provides a city switcher that persists via a cookie + URL param.
- * Phase 1: Karachi is always the active default.
- * Phase 2: City selection will be added to the landing page header.
+ * The active cities come from the `cities` table (root layout passes them in),
+ * so a city shows up here only once it's marked active. The chosen city
+ * persists in a cookie. Public pages don't read it yet: the website is pinned
+ * to Karachi until the web city picker (#319).
  */
 
 import React, {
@@ -25,25 +26,14 @@ export interface City {
   is_active: boolean;
 }
 
-// Seed cities for immediate client use (fetched server-side in production)
-export const KNOWN_CITIES: City[] = [
-  {
-    slug: "karachi",
-    name: "Karachi",
-    short_code: "KHI",
-    center_lat: 24.8607,
-    center_lng: 67.0011,
-    is_active: true,
-  },
-  {
-    slug: "lahore",
-    name: "Lahore",
-    short_code: "LHR",
-    center_lat: 31.5204,
-    center_lng: 74.3587,
-    is_active: true,
-  },
-];
+const KARACHI: City = {
+  slug: "karachi",
+  name: "Karachi",
+  short_code: "KHI",
+  center_lat: 24.8607,
+  center_lng: 67.0011,
+  is_active: true,
+};
 
 const CITY_COOKIE_KEY = "inside_city_slug";
 const DEFAULT_CITY_SLUG = "karachi";
@@ -68,31 +58,46 @@ function setCityCookie(slug: string) {
   document.cookie = `${CITY_COOKIE_KEY}=${encodeURIComponent(slug)};max-age=${maxAge};path=/;SameSite=Lax`;
 }
 
-export function CityProvider({ children }: { children: React.ReactNode }) {
-  const [activeCity, setActiveCityState] = useState<City>(() => {
-    const slug = getCityFromCookie();
-    return KNOWN_CITIES.find((c) => c.slug === slug) ?? KNOWN_CITIES[0];
-  });
+function pick(cities: City[], slug: string): City {
+  return (
+    cities.find((c) => c.slug === slug) ??
+    cities.find((c) => c.slug === DEFAULT_CITY_SLUG) ??
+    cities[0] ??
+    KARACHI
+  );
+}
+
+export function CityProvider({
+  cities: provided,
+  children,
+}: {
+  /** Active cities from the DB. Falls back to Karachi alone. */
+  cities?: City[];
+  children: React.ReactNode;
+}) {
+  const cities = provided && provided.length > 0 ? provided : [KARACHI];
+
+  const [activeCity, setActiveCityState] = useState<City>(() =>
+    pick(cities, getCityFromCookie()),
+  );
 
   const setActiveCity = useCallback((city: City) => {
     setActiveCityState(city);
     setCityCookie(city.slug);
   }, []);
 
-  // Sync from cookie on mount (handles SSR/CSR mismatch)
+  // Sync from cookie on mount (handles SSR/CSR mismatch). A cookie naming a
+  // city that's no longer active falls back to Karachi.
   useEffect(() => {
-    const slug = getCityFromCookie();
-    const city = KNOWN_CITIES.find((c) => c.slug === slug);
-    if (city && city.slug !== activeCity.slug) {
+    const city = pick(cities, getCityFromCookie());
+    if (city.slug !== activeCity.slug) {
       setActiveCityState(city);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <CityContext.Provider
-      value={{ activeCity, cities: KNOWN_CITIES, setActiveCity }}
-    >
+    <CityContext.Provider value={{ activeCity, cities, setActiveCity }}>
       {children}
     </CityContext.Provider>
   );
@@ -105,4 +110,3 @@ export function useCity(): CityContextValue {
   }
   return ctx;
 }
-

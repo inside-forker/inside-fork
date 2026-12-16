@@ -27,7 +27,7 @@ export function corsHeaders(originHeader: string | null): Record<string, string>
   return {
     "Access-Control-Allow-Origin": originHeader,
     "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Anon-Id",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Anon-Id,X-City-Slug,X-City-Id",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };

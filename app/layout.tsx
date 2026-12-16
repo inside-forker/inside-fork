@@ -9,6 +9,7 @@ import { query } from "@/lib/db";
 import { ScrollProvider } from "@/lib/context/scroll-context";
 import { RoleProvider } from "@/lib/context/RoleContext";
 import { CityProvider } from "@/lib/context/city-context";
+import { getActiveCities } from "@/lib/cities";
 import { Toaster } from "@/components/ui/toaster";
 import { ConditionalLayout } from "@/components/layout/ConditionalLayout";
 import { Analytics } from "@vercel/analytics/next";
@@ -95,6 +96,15 @@ export default async function RootLayout({
 }>) {
   // Use cached categories for footer - allows child pages to use ISR
   const serverCategories = await getCachedCategories();
+  const activeCities = (await getActiveCities()).map((c) => ({
+    id: c.id,
+    slug: c.slug,
+    name: c.name,
+    short_code: c.shortCode,
+    center_lat: c.centerLat,
+    center_lng: c.centerLng,
+    is_active: c.isActive,
+  }));
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -123,7 +133,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <RoleProvider>
-            <CityProvider>
+            <CityProvider cities={activeCities}>
             <ScrollProvider>
               <ConditionalLayout
                 header={
