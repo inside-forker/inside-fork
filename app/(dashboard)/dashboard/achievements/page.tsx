@@ -1,11 +1,12 @@
 import Image from "next/image";
+import Link from "next/link";
 import { requireSessionUser } from "@/lib/auth/require-session";
 import { loadAchievements } from "@/lib/account/achievements";
+import { loadRecentActivity } from "@/lib/account/overview";
+import type { ActivityFeedItem, ActivityFeedType } from "@/lib/activity/feed";
 import {
   AccountEmpty,
-  AccountLabel,
   AccountPageHeader,
-  AccountPanel,
   AccountSectionHeader,
   AccountSplit,
 } from "@/components/account/AccountPage";
@@ -15,6 +16,39 @@ export const dynamic = "force-dynamic";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+const ACTIVITY_ICON: Record<ActivityFeedType, string> = {
+  booking: "activity-booked",
+  checkin: "activity-checked-in",
+  review: "activity-reviewed",
+  review_helpful: "activity-reviewed",
+  favourite: "activity-saved",
+  badge: "activity-claimed",
+  rank_up: "activity-leveled-up",
+  streak: "hot-streak",
+  deal: "activity-claimed",
+  referral: "activity-shared",
+  xp: "activity-earned-xp",
+};
+
+function ago(iso: string, now = Date.now()) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "";
+  const days = Math.floor((now - t) / 86_400_000);
+  if (days < 1) return "Today";
+  if (days < 7) return `${days}d`;
+  if (days < 35) return `${Math.floor(days / 7)}w`;
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" });
+}
+
+async function recentActivity(userId: string): Promise<ActivityFeedItem[]> {
+  try {
+    return await loadRecentActivity(userId, 6);
+  } catch (error) {
+    console.error("[account] activity failed:", error instanceof Error ? error.message : error);
+    return [];
+  }
+}
+
 const awardedLabel = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
@@ -23,54 +57,29 @@ const awardedLabel = (iso: string) => {
 };
 
 /**
- * Achievements (INSID-345): the member's rank and XP in the side panel with
- * ways to earn more, then every badge (still-to-earn ones greyed) and the
- * rank ladder. The XP bar lives here only.
+ * Achievements (INSID-345, one column since INSID-347): every badge
+ * (still-to-earn ones greyed), the rank ladder with the member's rank, ways
+ * to earn XP and the recent activity that earned it. The XP bar is on the
+ * Profile menu's card.
  */
 export default async function AchievementsPage() {
   const { user } = await requireSessionUser({ withProfile: false });
   const { rank, ladder, badges, earned, ways } = await loadAchievements(user.id);
-  const toNext = rank.next ? Math.max(0, rank.next.minXp - rank.xp) : 0;
-
-  const rail = (
-    <AccountPanel className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Image src={rank.iconSrc} alt="" width={52} height={52} className="h-[52px] w-[52px] shrink-0 object-contain" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold leading-[22px]">{rank.name}</p>
-          <p className="text-data tabular-nums text-muted-foreground">
-            {rank.next ? `${fmt(rank.xp)} / ${fmt(rank.next.minXp)} XP` : `${fmt(rank.xp)} XP`}
-          </p>
-        </div>
-      </div>
-      <div
-        role="progressbar"
-        aria-label={rank.next ? `Progress to ${rank.next.name}` : "Top rank reached"}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(rank.progress)}
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
-      >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${rank.progress}%` }} />
-      </div>
-      <p className="text-data text-muted-foreground">
-        {rank.next ? `${fmt(toNext)} XP to ${rank.next.name}` : "You've reached the top rank"}
-      </p>
-      {ways.length > 0 && (
-        <>
-          <AccountLabel className="mt-1">Earn XP</AccountLabel>
-          <ul className="flex flex-col gap-2">
-            {ways.map((way) => (
-              <li key={way.name} className="flex items-center justify-between gap-3 text-small">
-                <span className="min-w-0 truncate">{way.name}</span>
-                <span className="shrink-0 font-semibold tabular-nums">+{fmt(way.xp)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </AccountPanel>
-  );
+  const activity = await recentActivity(user.id);
+  const earnXp =
+    ways.length > 0 ? (
+      <section aria-labelledby="achievements-earn">
+        <AccountSectionHeader id="achievements-earn" title="Earn XP" />
+        <ul className="rounded-media border border-border px-4">
+          {ways.map((way) => (
+            <li key={way.name} className="flex min-h-12 items-center justify-between gap-3 border-b border-border text-small last:border-0">
+              <span className="min-w-0 truncate">{way.name}</span>
+              <span className="shrink-0 font-semibold tabular-nums">+{fmt(way.xp)} XP</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
 
   return (
     <>
@@ -78,7 +87,7 @@ export default async function AchievementsPage() {
         title="Achievements"
         meta={badges.length > 0 ? `${fmt(earned)} of ${fmt(badges.length)} badges` : undefined}
       />
-      <AccountSplit rail={rail} railLabel="Your rank">
+      <AccountSplit>
         <section aria-labelledby="achievements-badges">
           <AccountSectionHeader id="achievements-badges" title="Badges" />
           {badges.length === 0 ? (
@@ -90,7 +99,7 @@ export default async function AchievementsPage() {
               action="Find an event"
             />
           ) : (
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {badges.map((badge) => {
                 const got = badge.earnedAt !== null;
                 return (
@@ -146,6 +155,53 @@ export default async function AchievementsPage() {
             </ol>
           </section>
         )}
+
+        {earnXp}
+
+        <section aria-labelledby="achievements-activity">
+          <AccountSectionHeader id="achievements-activity" title="Recent activity" />
+          {activity.length === 0 ? (
+            <p className="text-small text-muted-foreground">Your bookings, reviews and XP show up here.</p>
+          ) : (
+            <ul className="rounded-media border border-border px-4">
+              {activity.map((item) => {
+                const body = (
+                  <>
+                    <Image
+                      src={`/assets/icons/${ACTIVITY_ICON[item.type]}.png`}
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="h-7 w-7 shrink-0 object-contain"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-small">{item.title}</span>
+                    <span className="shrink-0 text-right text-data tabular-nums">
+                      {item.xp !== null ? (
+                        <span className="font-semibold">+{fmt(item.xp)} XP</span>
+                      ) : (
+                        <span className="text-muted-foreground">{ago(item.occurred_at)}</span>
+                      )}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={item.id} className="border-b border-border last:border-0">
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        className="flex min-h-12 items-center gap-3 py-2.5 transition-colors duration-fast ease-standard hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex min-h-12 items-center gap-3 py-2.5">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </AccountSplit>
     </>
   );

@@ -69,7 +69,7 @@ function ReviewCard({ review }: { review: UserReview }) {
               src={image}
               alt=""
               fill
-              sizes="(min-width: 1024px) 190px, 50vw"
+              sizes="(min-width: 1024px) 240px, (min-width: 768px) 200px, (min-width: 640px) 33vw, 50vw"
               className="object-cover transition-transform duration-slow ease-standard group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
           ) : (
@@ -192,7 +192,7 @@ export function PremiumReviewsGrid({ userId, prompts }: { userId: string; prompt
     return (
       <>
         {header}
-        <ul aria-busy="true" aria-label="Loading reviews" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul aria-busy="true" aria-label="Loading reviews" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <li key={i} className="space-y-2">
               <span className="block aspect-[4/3] animate-pulse rounded-media bg-muted" />
@@ -244,7 +244,7 @@ export function PremiumReviewsGrid({ userId, prompts }: { userId: string; prompt
         {prompts.length > 0 && <Prompts prompts={prompts} />}
         <section aria-labelledby="reviews-yours">
           <AccountSectionHeader id="reviews-yours" title="Your reviews" />
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
             {reviews.map((review) => (
               <ReviewCard key={review.id} review={review} />
             ))}

@@ -1,8 +1,10 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { PremiumProfilePage } from "@/components/dashboard/PremiumProfilePage";
+import { AccountPageHeader } from "@/components/account/AccountPage";
 import { requireSessionUser } from "@/lib/auth/require-session";
 import { isMemberAccount } from "@/lib/account/member";
+import type { UserPreferences } from "@/types/settings.types";
 
 export default async function ProfilePage({
   searchParams,
@@ -11,11 +13,24 @@ export default async function ProfilePage({
 }) {
   const { user, profile } = await requireSessionUser();
 
-  // Members edit their profile in Settings now (INSID-345); keep old links,
-  // including the /delete-account deep link, working.
+  // Members: Edit profile, opened from the Profile menu's card (INSID-347).
+  // Delete account lives on that menu, so the /delete-account deep link
+  // goes there.
   if (profile && isMemberAccount(profile)) {
     const { openDelete } = await searchParams;
-    redirect(openDelete === "1" ? "/dashboard/settings?openDelete=1" : "/dashboard/settings");
+    if (openDelete === "1") redirect("/dashboard?openDelete=1");
+    const prefs = profile.user_preferences as UserPreferences | undefined;
+    return (
+      <>
+        <AccountPageHeader title="Edit profile" />
+        <PremiumProfilePage
+          user={user}
+          profile={profile as React.ComponentProps<typeof PremiumProfilePage>["profile"]}
+          embedded
+          homeCity={prefs?.location?.name ?? null}
+        />
+      </>
+    );
   }
 
   return <PremiumProfilePage user={user} profile={profile} />;

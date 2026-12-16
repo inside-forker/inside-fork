@@ -13,6 +13,7 @@ import { SecurityAlertsBadge } from "@/components/admin/SecurityAlertsBadge";
 import { PremiumDiscoveryPanel } from "@/components/layout/PremiumDiscoveryPanel";
 import { useAuthLinks } from "@/lib/auth/return-to";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
+import { isMemberAccount } from "@/lib/account/member";
 import { Container, Label } from "@/components/ds";
 
 interface Profile {
@@ -90,10 +91,12 @@ function HeaderNav() {
 }
 
 // Phone tab pages: everything else gets a back button in the header.
-const TAB_PATHS = ["/", "/events", "/discounts"];
+// /dashboard is the members' Profile tab (INSID-347).
+const TAB_PATHS = ["/", "/events", "/discounts", "/dashboard"];
 
 // Where back goes when the visitor landed here straight from outside the site.
 function parentOf(pathname: string) {
+  if (pathname.startsWith("/dashboard/")) return "/dashboard";
   if (pathname.startsWith("/events/")) return "/events";
   if (pathname.startsWith("/discounts/")) return "/discounts";
   if (pathname.startsWith("/listing/") || pathname.startsWith("/listings/")) return "/listings";
@@ -206,7 +209,10 @@ export function PublicHeader({
   const activeRole = profile?.active_role || profile?.role;
   const isSuperAdmin = !!user && activeRole === "super_admin";
 
-  // The avatar opens the account sidebar (MobileNav listens for this event)
+  // Members' avatar opens their Profile (INSID-347); for other roles it opens
+  // the account sidebar (MobileNav listens for this event).
+  const isMember = !!user && isMemberAccount(profile ?? null);
+  const pathname = usePathname() ?? "";
   const handleAvatarClick = () => {
     window.dispatchEvent(new CustomEvent("insidekhi:toggle-sidebar"));
   };
@@ -382,7 +388,32 @@ export function PublicHeader({
 
             <div aria-hidden="true" className="mx-3 h-8 w-px bg-border" />
 
-            {user ? (
+            {user && isMember ? (
+              <Link
+                href="/dashboard"
+                aria-label={`${displayName}, Profile`}
+                aria-current={pathname === "/dashboard" || pathname.startsWith("/dashboard/") ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center gap-3 rounded-control py-1 pl-1 pr-3 text-left transition-colors duration-fast ease-standard hover:bg-muted",
+                  focusRing,
+                )}
+              >
+                <Avatar className="size-9">
+                  <AvatarImage src={profile?.avatar_url || undefined} alt="" />
+                  <AvatarFallback className="bg-foreground font-ui text-small font-medium text-background">
+                    {profile?.full_name?.charAt(0) ||
+                      user?.email?.charAt(0).toUpperCase() ||
+                      "U"}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="hidden lg:block">
+                  <span className="block font-ui text-small font-medium text-foreground">
+                    {displayName}
+                  </span>
+                  <Label className="block">{roleLabel}</Label>
+                </span>
+              </Link>
+            ) : user ? (
               <button
                 type="button"
                 onClick={handleAvatarClick}

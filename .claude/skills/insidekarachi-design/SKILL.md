@@ -32,7 +32,14 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
 - **Visual, not texty.** Lead with real photos, banners, colour and shape. Keep details to one or two lines, and keep descriptions short and clamped. Stacked text blocks, grey label/value boxes and a heading over every block read as "dumped".
 - **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions. On phones, the page title and search share one row.
 - **Hairlines, not outlines.** Borders are 1px `border-border` (#E5E7EB) or none. Never 2px ink outlines.
-- **No repeated items across account pages** (INSID-343, 16 Dec 2026). Every link or control in the member account area lives in one place only. Don't list Contact us, Policies, Edit profile or Notifications on several pages. Notification preferences are one on/off switch per kind, covering every channel. Never show a Push/Email/In-app switch grid.
+- **The member account works like the app's Profile tab** (INSID-347, 17 Dec 2026, round 3 B). The pill tabs and the account drawer confused people, so members get one list instead.
+  - The phone Profile tab and the desktop header avatar open /dashboard. It shows an ink member card (avatar, name, city and member since, rank and XP bar, an outline Edit profile), then one list: My tickets, Saved places, My reviews, Achievements. Under "Settings & support" come Settings, Help & contact, About and Policies, then Log out and a red Delete account.
+  - On phones each row opens its own page, and the header's back arrow returns to Profile. Pages have no in-page back link. From tablet width the list stays on the left with the open page beside it, its row solid pink, and /dashboard opens My tickets there.
+  - Account pages are one column, with no side panels.
+- **No repeated items across account pages** (INSID-343, 16 Dec 2026). Every link or control in the member account area lives in one place only.
+  - The bell is the only way into the notifications inbox.
+  - Settings holds the notification switches and the password. Notification preferences are one on/off switch per kind, covering every channel. Never show a Push/Email/In-app switch grid.
+  - Edit profile is the member's details only. Log out and Delete account are only on the Profile list.
 - **One spacing rhythm on every page** (INSID-344, 16 Dec 2026). Section padding/margins and page-header padding/margins are the same on all pages, so the distance between sections looks the same wherever you are. Don't tune spacing per page. These values come from /events, /discounts, /listings and /search, which already share them:
   - **Page frame:** `mx-auto w-full max-w-[1200px] px-5 lg:px-8`.
   - **Page header:** starts `pt-4 lg:pt-8` below the site header. The title is `text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9`. On phones it shares one row with search (see Compact). Leave `mt-4 lg:mt-6` between the header row and the first section.

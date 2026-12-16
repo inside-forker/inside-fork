@@ -7,6 +7,7 @@ import { CalendarDays, Home, Tag, User, type LucideIcon } from "lucide-react";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { transition } from "@/lib/motion";
+import { isMemberAccount } from "@/lib/account/member";
 import { cn } from "@/lib/utils";
 
 interface ProfileShape {
@@ -14,6 +15,7 @@ interface ProfileShape {
   full_name?: string | null;
   avatar_url?: string | null;
   role?: string;
+  active_role?: string | null;
 }
 
 interface BottomNavProps {
@@ -48,6 +50,18 @@ export function BottomNav({ onMenuOpen, onMenuToggle, isMenuOpen, user, profile 
   ];
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
   const initial = profile?.full_name?.charAt(0) || user?.email?.charAt(0).toUpperCase();
+  // Members' Profile tab is a page, as in the app (INSID-347); guests and
+  // other roles still open the account sidebar.
+  const member = !!user && isMemberAccount(profile ?? null);
+  const profileOn = member ? pathname === "/dashboard" || pathname.startsWith("/dashboard/") : !!isMenuOpen;
+  const profileIcon = user ? (
+    <Avatar className={cn("h-[22px] w-[22px] ring-1", profileOn ? "ring-primary" : "ring-border")}>
+      <AvatarImage src={profile?.avatar_url || undefined} alt="" />
+      <AvatarFallback className="bg-muted text-[10px] font-semibold text-foreground">{initial}</AvatarFallback>
+    </Avatar>
+  ) : (
+    <User className="h-[22px] w-[22px]" strokeWidth={profileOn ? 2.4 : 2} aria-hidden="true" />
+  );
 
   return (
     <motion.nav
@@ -69,23 +83,22 @@ export function BottomNav({ onMenuOpen, onMenuToggle, isMenuOpen, user, profile 
           );
         })}
 
-        {/* Profile opens the account sidebar rather than a page. */}
-        <button
-          type="button"
-          aria-expanded={!!isMenuOpen}
-          onClick={() => (onMenuToggle ? onMenuToggle() : onMenuOpen?.())}
-          className={cn(TAB_CLASS, tabTone(!!isMenuOpen))}
-        >
-          {user ? (
-            <Avatar className={cn("h-[22px] w-[22px] ring-1", isMenuOpen ? "ring-primary" : "ring-border")}>
-              <AvatarImage src={profile?.avatar_url || undefined} alt="" />
-              <AvatarFallback className="bg-muted text-[10px] font-semibold text-foreground">{initial}</AvatarFallback>
-            </Avatar>
-          ) : (
-            <User className="h-[22px] w-[22px]" strokeWidth={isMenuOpen ? 2.4 : 2} aria-hidden="true" />
-          )}
-          Profile
-        </button>
+        {member ? (
+          <Link href="/dashboard" aria-current={profileOn ? "page" : undefined} className={cn(TAB_CLASS, tabTone(profileOn))}>
+            {profileIcon}
+            Profile
+          </Link>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={!!isMenuOpen}
+            onClick={() => (onMenuToggle ? onMenuToggle() : onMenuOpen?.())}
+            className={cn(TAB_CLASS, tabTone(profileOn))}
+          >
+            {profileIcon}
+            Profile
+          </button>
+        )}
       </div>
     </motion.nav>
   );

@@ -1,11 +1,9 @@
 import { query } from "@/lib/db";
 import { FEED_UNION_SQL, toItem, type ActivityFeedItem, type FeedRow } from "@/lib/activity/feed";
-import { formatEventDateLine } from "@/lib/events/datetime";
-import { toEventBanner, type EventBanner } from "@/lib/events/list";
 
 /**
- * Data for the member's Profile page (/dashboard for the `user` role): who
- * they are, where they stand, what they have, and what they did lately.
+ * Data for the member's Profile menu (the list every account page sits
+ * beside): who they are, where they stand and what they have.
  *
  * Queries run one after another on purpose: the production pool has one
  * connection per instance (see lib/db.ts), so parallel calls only queue.
@@ -27,35 +25,6 @@ export function rankIconSrc(rank: { slug?: string | null; name?: string | null }
   return `/assets/icons/${RANK_ICONS[key] ?? "rank-explorer"}.png`;
 }
 
-export interface AccountCounts {
-  /** Paid bookings for events that haven't ended. */
-  tickets: number;
-  places: number;
-  reviews: number;
-}
-
-/** The counts the account nav shows beside its links. One round trip. */
-export async function loadAccountCounts(userId: string): Promise<AccountCounts> {
-  try {
-    const { rows } = await query(
-      `SELECT
-         (SELECT COUNT(*) FROM public.bookings b
-            JOIN public.events e ON e.id = b.event_id
-           WHERE b.user_id = $1 AND b.payment_status = 'paid'
-             AND b.status IS DISTINCT FROM 'cancelled'
-             AND COALESCE(e.end_time, e.start_time) >= now()) AS tickets,
-         (SELECT COUNT(*) FROM public.favorite_listings WHERE user_id = $1) AS places,
-         (SELECT COUNT(*) FROM public.reviews WHERE user_id = $1) AS reviews`,
-      [userId],
-    );
-    const r = rows[0] ?? {};
-    return { tickets: Number(r.tickets ?? 0), places: Number(r.places ?? 0), reviews: Number(r.reviews ?? 0) };
-  } catch (error) {
-    console.error("[account] counts failed:", error instanceof Error ? error.message : error);
-    return { tickets: 0, places: 0, reviews: 0 };
-  }
-}
-
 export interface AccountRank {
   name: string;
   iconSrc: string;
@@ -63,43 +32,6 @@ export interface AccountRank {
   next: { name: string; minXp: number } | null;
   /** 0–100 toward `next`; 100 at the top rank. */
   progress: number;
-}
-
-export interface UpcomingTicket {
-  eventId: number;
-  name: string;
-  href: string;
-  dateLabel: string;
-  /** "2 tickets"; null when the booking has no passes (PDF tickets). */
-  ticketsLabel: string | null;
-  banner: EventBanner | null;
-}
-
-export interface AccountOverview {
-  name: string;
-  avatarUrl: string | null;
-  memberSince: string | null;
-  rank: AccountRank;
-  counts: AccountCounts;
-  upcoming: UpcomingTicket[];
-  activity: ActivityFeedItem[];
-}
-
-interface ProfileInput {
-  id: string;
-  full_name?: string | null;
-  username?: string | null;
-  email?: string | null;
-  avatar_url?: string | null;
-  points?: number | string | null;
-  created_at?: string | null;
-}
-
-function memberSinceLabel(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return `Member since ${d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" })}`;
 }
 
 export interface RankRung {
@@ -145,70 +77,24 @@ export function rankFromLadder(ladder: RankRung[], xp: number): AccountRank {
   };
 }
 
-async function loadRank(userId: string, xp: number): Promise<AccountRank> {
-  return rankFromLadder(await loadRankLadder(userId), xp);
-}
-
-async function loadUpcoming(userId: string): Promise<UpcomingTicket[]> {
-  const { rows } = await query(
-    `SELECT e.id AS event_id, e.name, e.slug, e.start_time, e.end_time,
-            (SELECT COUNT(*) FROM public.ticket_passes tp WHERE tp.booking_id = b.id) AS passes,
-            (SELECT ei.url FROM public.event_images ei WHERE ei.event_id = e.id
-              ORDER BY ei.is_primary DESC NULLS LAST, ei.display_order ASC NULLS LAST, ei.id ASC
-              LIMIT 1) AS banner
-     FROM public.bookings b
-     JOIN public.events e ON e.id = b.event_id
-     WHERE b.user_id = $1 AND b.payment_status = 'paid'
-       AND b.status IS DISTINCT FROM 'cancelled'
-       AND COALESCE(e.end_time, e.start_time) >= now()
-     ORDER BY e.start_time ASC, b.id ASC
-     LIMIT 50`,
-    [userId],
-  );
-
-  // One banner per event: several bookings for the same event add up.
-  const byEvent = new Map<number, { row: Record<string, unknown>; passes: number }>();
-  for (const row of rows) {
-    const id = Number(row.event_id);
-    const entry = byEvent.get(id);
-    if (entry) entry.passes += Number(row.passes ?? 0);
-    else byEvent.set(id, { row, passes: Number(row.passes ?? 0) });
-  }
-
-  const events = [...byEvent.values()].slice(0, 4);
-  const banners = await Promise.all(events.map(({ row }) => toEventBanner(row.banner as string | null)));
-  return events.map(({ row, passes }, i) => {
-    const start = String(row.start_time);
-    const end = row.end_time ? String(row.end_time) : start;
-    return {
-      eventId: Number(row.event_id),
-      name: String(row.name ?? "Event"),
-      href: `/events/${row.slug}`,
-      dateLabel: formatEventDateLine(start, end),
-      ticketsLabel: passes > 0 ? `${passes} ${passes === 1 ? "ticket" : "tickets"}` : null,
-      banner: banners[i],
-    };
-  });
-}
-
-async function loadActivity(userId: string): Promise<ActivityFeedItem[]> {
+/** The member's latest activity (bookings, reviews, saves, XP), newest first. */
+export async function loadRecentActivity(userId: string, limit = 5): Promise<ActivityFeedItem[]> {
   const { rows } = await query(
     `SELECT feed.id, feed.kind, feed.reason, feed.points, feed.name,
             feed.slug, feed.detail, feed.activity_name, feed.image_url,
             to_json(feed.occurred_at) #>> '{}' AS occurred_at
      FROM (${FEED_UNION_SQL}) feed
      ORDER BY feed.occurred_at DESC, feed.id DESC
-     LIMIT 5`,
-    [userId],
+     LIMIT $2`,
+    [userId, limit],
   );
-  // The feed's hrefs are app routes; "/profile" is the app's edit screen,
-  // which on the web is Settings.
+  // The feed's hrefs are app routes; "/profile" is the app's edit screen.
   return (rows as FeedRow[]).map(toItem).map((item) =>
-    item.href === "/profile" ? { ...item, href: "/dashboard/settings" } : item,
+    item.href === "/profile" ? { ...item, href: "/dashboard/profile" } : item,
   );
 }
 
-/** Runs `load`, logging and returning `fallback` on failure so one bad section never blanks the page. */
+/** Runs `load`, logging and returning `fallback` on failure so one bad part never blanks the page. */
 async function safe<T>(label: string, load: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await load();
@@ -218,26 +104,91 @@ async function safe<T>(label: string, load: () => Promise<T>, fallback: T): Prom
   }
 }
 
-export async function loadAccountOverview(profile: ProfileInput): Promise<AccountOverview> {
+export interface ProfileMenuData {
+  name: string;
+  avatarUrl: string | null;
+  city: string;
+  /** "Mar 2026"; null when unknown. */
+  memberSince: string | null;
+  rank: AccountRank;
+  /** Paid tickets for events that haven't ended, and when the soonest starts ("Sun 6 Dec"). */
+  tickets: { count: number; next: string | null };
+  places: number;
+  reviews: number;
+  badges: { earned: number; total: number };
+}
+
+interface ProfileInput {
+  id: string;
+  full_name?: unknown;
+  username?: unknown;
+  avatar_url?: unknown;
+  points?: unknown;
+  created_at?: unknown;
+  user_preferences?: unknown;
+}
+
+const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+function monthYear(value: unknown): string | null {
+  const d = new Date(String(value ?? ""));
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Asia/Karachi" });
+}
+
+function shortDay(value: unknown): string | null {
+  const d = new Date(String(value ?? ""));
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Karachi" });
+}
+
+/** Everything the Profile menu shows, from the session's profile row plus two queries. */
+export async function loadProfileMenu(profile: ProfileInput, email?: string | null): Promise<ProfileMenuData> {
   const userId = profile.id;
   const xp = Number(profile.points ?? 0) || 0;
+  const prefs = (profile.user_preferences ?? null) as { location?: { name?: unknown } } | null;
 
-  const counts = await loadAccountCounts(userId);
+  const counts = await safe(
+    "menu counts",
+    async () => {
+      const { rows } = await query(
+        `SELECT
+           (SELECT COUNT(*) FROM public.bookings b
+              JOIN public.events e ON e.id = b.event_id
+             WHERE b.user_id = $1 AND b.payment_status = 'paid'
+               AND b.status IS DISTINCT FROM 'cancelled'
+               AND COALESCE(e.end_time, e.start_time) >= now()) AS tickets,
+           (SELECT to_json(MIN(e.start_time)) #>> '{}' FROM public.bookings b
+              JOIN public.events e ON e.id = b.event_id
+             WHERE b.user_id = $1 AND b.payment_status = 'paid'
+               AND b.status IS DISTINCT FROM 'cancelled'
+               AND e.start_time >= now()) AS next_start,
+           (SELECT COUNT(*) FROM public.favorite_listings WHERE user_id = $1) AS places,
+           (SELECT COUNT(*) FROM public.reviews WHERE user_id = $1) AS reviews,
+           (SELECT COUNT(DISTINCT badge_id) FROM public.user_badges WHERE user_id = $1) AS badges_earned,
+           (SELECT COUNT(*) FROM public.badges) AS badges_total`,
+        [userId],
+      );
+      return rows[0] ?? {};
+    },
+    {} as Record<string, unknown>,
+  );
+
   const rank = await safe(
-    "rank",
-    () => loadRank(userId, xp),
+    "menu rank",
+    async () => rankFromLadder(await loadRankLadder(userId), xp),
     { name: "Explorer", iconSrc: rankIconSrc(null), xp, next: null, progress: 0 } as AccountRank,
   );
-  const upcoming = await safe("upcoming", () => loadUpcoming(userId), [] as UpcomingTicket[]);
-  const activity = await safe("activity", () => loadActivity(userId), [] as ActivityFeedItem[]);
 
   return {
-    name: profile.full_name || profile.username || profile.email?.split("@")[0] || "Your name",
-    avatarUrl: profile.avatar_url || null,
-    memberSince: memberSinceLabel(profile.created_at),
+    name: text(profile.full_name) || text(profile.username) || email?.split("@")[0] || "Your name",
+    avatarUrl: text(profile.avatar_url),
+    city: text(prefs?.location?.name) || "Karachi",
+    memberSince: monthYear(profile.created_at),
     rank,
-    counts,
-    upcoming,
-    activity,
+    tickets: { count: Number(counts.tickets ?? 0), next: counts.next_start ? shortDay(counts.next_start) : null },
+    places: Number(counts.places ?? 0),
+    reviews: Number(counts.reviews ?? 0),
+    badges: { earned: Number(counts.badges_earned ?? 0), total: Number(counts.badges_total ?? 0) },
   };
 }

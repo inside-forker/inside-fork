@@ -6,11 +6,12 @@ import { requireSessionUser } from "@/lib/auth/require-session";
 import { isMemberAccount } from "@/lib/account/member";
 
 export default async function SettingsPage() {
-  const { user, profile } = await requireSessionUser();
+  const { profile } = await requireSessionUser();
 
-  // Members get their account settings (INSID-345); other roles keep theirs.
+  // Members get their notification switches and password (INSID-347); other
+  // roles keep theirs.
   if (profile && isMemberAccount(profile)) {
-    return <MemberSettings user={user} profile={profile} />;
+    return <MemberSettings />;
   }
 
   return (

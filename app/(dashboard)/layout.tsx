@@ -30,7 +30,11 @@ export default async function DashboardLayout({
   }
 
   if (isMemberAccount(profile)) {
-    return <AccountShell userId={user.id}>{children}</AccountShell>;
+    return (
+      <AccountShell profile={profile} email={user.email}>
+        {children}
+      </AccountShell>
+    );
   }
 
   return (

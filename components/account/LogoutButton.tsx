@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * channel, end the session (never waiting more than 2 s), then a hard
  * redirect home.
  */
-export function LogoutButton({ className }: { className?: string }) {
+export function LogoutButton({ className, icon }: { className?: string; icon?: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
 
   const logOut = async () => {
@@ -29,6 +29,7 @@ export function LogoutButton({ className }: { className?: string }) {
 
   return (
     <button type="button" onClick={logOut} disabled={busy} className={cn("disabled:opacity-60", className)}>
+      {icon}
       {busy ? "Logging out…" : "Log out"}
     </button>
   );

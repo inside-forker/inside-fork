@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { AccountLabel, AccountPanel } from "@/components/account/AccountPage";
+import { AccountSectionHeader } from "@/components/account/AccountPage";
 
 type Channel = "bell" | "email" | "push";
 const CHANNELS: Channel[] = ["bell", "email", "push"];
@@ -33,7 +33,8 @@ export function kindIcon(slug: string): string {
 const isOn = (kind: Kind) => CHANNELS.some((channel) => kind.channels[channel]);
 
 /**
- * "What you get": one on/off switch per kind of notification (INSID-345).
+ * Settings' Notifications section: one on/off switch per kind of
+ * notification (INSID-345; in Settings since INSID-347).
  * A switch covers every channel at once: off turns the app, email and the
  * in-app list off; on brings back what the kind sends by default. Required
  * kinds have no switch.
@@ -86,12 +87,13 @@ export function NotificationKinds() {
   };
 
   return (
-    <AccountPanel className="pb-1">
-      <AccountLabel>What you get</AccountLabel>
-      <p className="mt-1 text-data text-muted-foreground">One switch per kind. It covers the app, email and this list.</p>
+    <section aria-labelledby="settings-notifications">
+      <AccountSectionHeader id="settings-notifications" title="Notifications" />
+      <p className="-mt-1 mb-3 text-small text-muted-foreground">One switch per kind. It covers the app, email and the bell.</p>
+      <div className="rounded-media border border-border px-4">
 
       {kinds === null ? (
-        <ul aria-busy="true" aria-label="Loading your notification settings" className="mt-2">
+        <ul aria-busy="true" aria-label="Loading your notification settings">
           {Array.from({ length: 4 }).map((_, i) => (
             <li key={i} className="flex items-center gap-3 border-b border-border py-3 last:border-0">
               <span className="h-7 w-7 animate-pulse rounded-full bg-muted" />
@@ -100,9 +102,9 @@ export function NotificationKinds() {
           ))}
         </ul>
       ) : kinds.length === 0 ? (
-        <p className="py-4 text-small text-muted-foreground">We couldn&apos;t load your settings. Refresh to try again.</p>
+        <p className="py-4 text-small text-muted-foreground">We couldn&apos;t load your notification settings. Refresh to try again.</p>
       ) : (
-        <ul className="mt-1">
+        <ul>
           {kinds.map((kind) => {
             const id = `kind-${kind.categorySlug}`;
             return (
@@ -139,6 +141,7 @@ export function NotificationKinds() {
           })}
         </ul>
       )}
-    </AccountPanel>
+      </div>
+    </section>
   );
 }

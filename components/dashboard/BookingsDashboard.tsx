@@ -12,10 +12,7 @@ import { BookingPdfTicketList } from "@/components/events/BookingPdfTicketList";
 import {
   AccountChips,
   AccountEmpty,
-  AccountLabel,
   AccountPageHeader,
-  AccountPanel,
-  AccountSplit,
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@/components/account/AccountPage";
@@ -94,49 +91,6 @@ function safeFormatDate(val: string | null | undefined, pattern: string, fallbac
   return Number.isNaN(d.getTime()) ? fallback : format(d, pattern);
 }
 
-function startsIn(start: Date, now = new Date()): string {
-  const day = (d: Date) => new Date(d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" })).getTime();
-  const days = Math.round((day(start) - day(now)) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return `In ${days} days`;
-}
-
-/** The side panel: the member's next event, its QR codes and the way there. */
-function NextUp({ booking, onShow }: { booking: DashboardBooking; onShow: () => void }) {
-  const event = booking.event;
-  const start = eventStart(booking);
-  const ticketCount = booking.passes.length + (booking.pdfTickets?.length ?? 0);
-  const place = [event?.venue_name, event?.address].filter(Boolean).join(", ");
-  const directions = place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : null;
-
-  return (
-    <AccountPanel className="flex flex-col gap-3">
-      <AccountLabel>Next up{start ? ` · ${startsIn(start)}` : ""}</AccountLabel>
-      <EventBannerCard
-        href={event?.slug ? `/events/${event.slug}` : "/events"}
-        name={event?.name || "Private experience"}
-        dateLabel={event?.date_label || safeFormatDate(event?.start_time, "EEE d MMM")}
-        priceLabel={plural(ticketCount, "ticket")}
-        banner={event?.banner ?? null}
-        sizes="(min-width: 1024px) 268px, 100vw"
-        priority
-      />
-      {event?.venue_name && <p className="truncate text-data text-muted-foreground">{event.venue_name}</p>}
-      <div className="flex gap-2">
-        <button type="button" onClick={onShow} className={cn(PRIMARY_BUTTON, "flex-1")}>
-          {ticketCount > 1 ? "Show QR codes" : "Show QR code"}
-        </button>
-        {directions && (
-          <a href={directions} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON}>
-            Directions
-          </a>
-        )}
-      </div>
-    </AccountPanel>
-  );
-}
-
 /**
  * My tickets: the next event in the side panel with its QR codes, then every
  * other booking as its event's banner, with its status, total and what to do.
@@ -178,8 +132,8 @@ export function BookingsDashboard({ bookings }: Props) {
     });
   }, [bookings, filter]);
 
-  // The soonest paid booking with tickets: the side panel shows it, so the
-  // list below leaves it out instead of repeating it.
+  // The soonest paid booking with tickets: its QR button is the page's one
+  // pink action.
   const nextUp = useMemo(() => {
     const now = new Date();
     return (
@@ -193,10 +147,8 @@ export function BookingsDashboard({ bookings }: Props) {
     );
   }, [bookings]);
 
-  const listed =
-    nextUp && (filter === "all" || filter === "upcoming") ? filtered.filter((booking) => booking.id !== nextUp.id) : filtered;
-  const totalPages = Math.ceil(listed.length / PAGE_SIZE);
-  const visible = listed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const goTo = (next: number) => {
     setPage(next);
@@ -235,21 +187,18 @@ export function BookingsDashboard({ bookings }: Props) {
     { value: "past", label: "Past" },
   ];
 
-  const nextUpPanel = nextUp ? <NextUp booking={nextUp} onShow={() => setSelected(nextUp)} /> : null;
-
   return (
     <div>
       <AccountPageHeader title="My tickets" meta={meta} />
-      <AccountSplit rail={nextUpPanel} railLabel="Your next event">
       <section aria-label="Your bookings">
       <AccountChips label="Show" options={filters} value={filter} onChange={setFilter} />
 
       {visible.length === 0 ? (
         <p className="mt-6 text-small text-muted-foreground">
-          {nextUp && filter !== "past" ? "Nothing else coming up yet." : "Nothing here yet."}
+          Nothing here yet.
         </p>
       ) : (
-        <ul className="mt-4 grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-4 grid gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
           {visible.map((booking, index) => {
             const start = eventStart(booking);
             const past = start ? !isAfter(start, new Date()) : true;
@@ -267,7 +216,7 @@ export function BookingsDashboard({ bookings }: Props) {
                   dateLabel={event?.date_label || safeFormatDate(event?.start_time, "EEE d MMM")}
                   priceLabel={ticketCount > 0 ? plural(ticketCount, "ticket") : null}
                   banner={event?.banner ?? null}
-                  sizes="(min-width: 1280px) 260px, (min-width: 640px) 50vw, 100vw"
+                  sizes="(min-width: 1024px) 370px, (min-width: 768px) 420px, (min-width: 640px) 50vw, 100vw"
                   priority={index === 0}
                 />
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -285,7 +234,7 @@ export function BookingsDashboard({ bookings }: Props) {
                     <button
                       type="button"
                       onClick={() => setSelected(booking)}
-                      className={cn(QUIET_BUTTON, "h-10 px-4")}
+                      className={cn(booking.id === nextUp?.id ? PRIMARY_BUTTON : QUIET_BUTTON, "h-10 px-4")}
                     >
                       {past ? "View tickets" : ticketCount > 1 ? "Show QR codes" : "Show QR code"}
                     </button>
@@ -323,7 +272,6 @@ export function BookingsDashboard({ bookings }: Props) {
         </nav>
       )}
       </section>
-      </AccountSplit>
 
       <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
         {selected && (

@@ -68,45 +68,34 @@ export function AccountLabel({ children, className }: { children: React.ReactNod
   );
 }
 
-/** A hairline panel for the side panel's content. */
+/** A hairline panel for a summary block. */
 export function AccountPanel({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("rounded-media border border-border p-4", className)}>{children}</div>;
 }
 
 /**
- * An account page's body: its sections, and beside them on desktop a 300px
- * side panel (the next event, a rating summary, the member's rank). On phones
- * the panel comes first, or after the sections with `railLast`.
+ * An account page's body: its sections in one column, since the page sits
+ * beside the Profile menu from tablet width (INSID-347). `rail` (a summary
+ * such as the member's rank or ratings) leads the column, or closes it with
+ * `railLast`.
  */
 export function AccountSplit({
   children,
   rail,
   railLast = false,
-  railDesktopOnly = false,
   railLabel,
 }: {
   children: React.ReactNode;
   rail?: React.ReactNode;
   railLast?: boolean;
-  /** Phones get the panel's job some other way (pills above the list). */
-  railDesktopOnly?: boolean;
   railLabel?: string;
 }) {
-  const sections = <div className="flex min-w-0 flex-1 flex-col gap-8 lg:gap-12">{children}</div>;
-  if (!rail) return sections;
+  const panel = rail ? <section aria-label={railLabel}>{rail}</section> : null;
   return (
-    <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
-      <aside
-        aria-label={railLabel}
-        className={cn(
-          "lg:sticky lg:top-28 lg:order-2 lg:w-[300px] lg:shrink-0",
-          railLast ? "order-2" : "order-1",
-          railDesktopOnly && "hidden lg:block",
-        )}
-      >
-        {rail}
-      </aside>
-      <div className={cn("min-w-0 flex-1 lg:order-1", railLast ? "order-1" : "order-2")}>{sections}</div>
+    <div className="flex min-w-0 flex-col gap-8 lg:gap-12">
+      {!railLast && panel}
+      {children}
+      {railLast && panel}
     </div>
   );
 }

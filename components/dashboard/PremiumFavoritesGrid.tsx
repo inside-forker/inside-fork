@@ -11,12 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import {
   AccountChips,
   AccountEmpty,
-  AccountLabel,
   AccountPageHeader,
-  AccountPanel,
-  AccountSplit,
 } from "@/components/account/AccountPage";
-import { cn } from "@/lib/utils";
 import type { FavoriteListing } from "@/types/favorites.types";
 
 const ALL = "all";
@@ -62,7 +58,7 @@ function SavedPlace({ listing, priority }: { listing: FavoriteListing; priority:
               alt=""
               fill
               priority={priority}
-              sizes="(min-width: 1024px) 190px, (min-width: 640px) 33vw, 50vw"
+              sizes="(min-width: 1024px) 240px, (min-width: 768px) 200px, (min-width: 640px) 33vw, 50vw"
               className="object-cover transition-transform duration-slow ease-standard group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
           )}
@@ -95,49 +91,9 @@ function SavedPlace({ listing, priority }: { listing: FavoriteListing; priority:
   );
 }
 
-/** The side panel on desktop: saved places by area, the picked one pink. */
-function AreaList({
-  areas,
-  total,
-  value,
-  onChange,
-}: {
-  areas: { label: string; count: number }[];
-  total: number;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const options = [{ label: "All areas", value: ALL, count: total }, ...areas.map((a) => ({ ...a, value: a.label }))];
-  return (
-    <AccountPanel className="flex flex-col gap-1">
-      <AccountLabel className="mb-1">By area</AccountLabel>
-      {options.map((option) => {
-        const on = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              "flex h-10 items-center gap-3 rounded-control px-3 text-left text-small transition-colors duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-              on ? "bg-primary font-semibold text-primary-foreground" : "font-medium text-foreground hover:bg-muted",
-            )}
-          >
-            <span className="flex-1 truncate">{option.label}</span>
-            <span className={cn("text-data tabular-nums", on ? "text-primary-foreground/80" : "text-muted-foreground")}>
-              {option.count.toLocaleString("en-US")}
-            </span>
-          </button>
-        );
-      })}
-    </AccountPanel>
-  );
-}
-
 /**
  * Saved places: a photo grid of every place the member saved, newest first,
- * filtered by area (a side panel on desktop, wrapping pills on phones).
+ * filtered by area with wrapping pills.
  */
 export function PremiumFavoritesGrid() {
   const favorites = useFavoritesStore((state) => state.favorites);
@@ -172,29 +128,21 @@ export function PremiumFavoritesGrid() {
           action="Find places"
         />
       ) : (
-        <AccountSplit
-          railLabel="Filter by area"
-          railDesktopOnly
-          rail={filterable ? <AreaList areas={areas} total={count} value={picked} onChange={setArea} /> : undefined}
-        >
-          <section aria-label="Your saved places" className="flex flex-col gap-4">
-            {filterable && (
-              <div className="lg:hidden">
-                <AccountChips
-                  label="Area"
-                  options={[{ value: ALL, label: "All areas" }, ...areas.slice(0, 5).map((a) => ({ value: a.label, label: a.label, count: a.count }))]}
-                  value={picked}
-                  onChange={setArea}
-                />
-              </div>
-            )}
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 xl:grid-cols-4">
-              {visible.map((listing, index) => (
-                <SavedPlace key={listing.id ?? index} listing={listing} priority={index < 4} />
-              ))}
-            </ul>
-          </section>
-        </AccountSplit>
+        <section aria-label="Your saved places" className="flex flex-col gap-4">
+          {filterable && (
+            <AccountChips
+              label="Area"
+              options={[{ value: ALL, label: "All areas" }, ...areas.slice(0, 6).map((a) => ({ value: a.label, label: a.label, count: a.count }))]}
+              value={picked}
+              onChange={setArea}
+            />
+          )}
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
+            {visible.map((listing, index) => (
+              <SavedPlace key={listing.id ?? index} listing={listing} priority={index < 4} />
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );

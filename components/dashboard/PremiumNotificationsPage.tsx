@@ -13,11 +13,10 @@ import {
   AccountChips,
   AccountEmpty,
   AccountPageHeader,
-  AccountSplit,
   PRIMARY_BUTTON,
   QUIET_BUTTON,
 } from "@/components/account/AccountPage";
-import { NotificationKinds, kindIcon } from "@/components/account/NotificationKinds";
+import { kindIcon } from "@/components/account/NotificationKinds";
 import type { NotificationFeedItem, NotificationFeedStatusFilter } from "@/types/notifications.types";
 
 const STATUS_OPTIONS: { value: NotificationFeedStatusFilter; label: string }[] = [
@@ -145,7 +144,6 @@ export function PremiumNotificationsPage() {
         }
       />
 
-      <AccountSplit rail={<NotificationKinds />} railLast railLabel="Notification settings">
       <section aria-label="Your notifications">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <AccountChips label="Show" options={STATUS_OPTIONS} value={activeStatus} onChange={onStatusChange} />
@@ -221,7 +219,6 @@ export function PremiumNotificationsPage() {
         )}
       </div>
       </section>
-      </AccountSplit>
     </div>
   );
 }

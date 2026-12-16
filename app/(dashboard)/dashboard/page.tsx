@@ -1,7 +1,6 @@
 import type { ComponentProps } from "react";
 import { redirect } from "next/navigation";
-import { ProfileOverview } from "@/components/account/ProfileOverview";
-import { loadAccountOverview } from "@/lib/account/overview";
+import { OpenFirstPage } from "@/components/account/AccountFrame";
 import { getSessionFromCookies } from "@/lib/auth/session";
 import { query } from "@/lib/db";
 
@@ -120,11 +119,7 @@ export default async function DashboardPage() {
     );
   }
 
-  // Everyone else is a member: their Profile (INSID-289).
-  const overview = await loadAccountOverview({
-    ...rawProfile,
-    email: user.email,
-  });
-
-  return <ProfileOverview data={overview} />;
+  // Everyone else is a member. Their Profile is the menu the account layout
+  // draws (INSID-347); beside it, from tablet width, My tickets opens.
+  return <OpenFirstPage href="/dashboard/bookings" />;
 }
