@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import { loadEventsList } from "@/lib/events/list";
 import { getLandingCategories } from "@/lib/homepage/landing";
 import SearchPageContent, { type SearchNextEvent } from "./SearchPageContent";
+import { getWebCity } from "@/lib/cities";
 
 export const revalidate = 300;
 
 /** The soonest event with tickets (else the soonest), as on /events. */
 async function loadNextEvent(): Promise<SearchNextEvent | null> {
   try {
-    const { items } = await loadEventsList();
+    const { items } = await loadEventsList(await getWebCity());
     const item = items.find((i) => i.priceLabel) ?? items[0];
     if (!item) return null;
     return {

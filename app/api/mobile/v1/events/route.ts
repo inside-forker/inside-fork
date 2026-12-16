@@ -14,6 +14,7 @@ import {
   EVENT_CARD_SQL_COLUMNS,
   EVENTS_FROM_SQL,
 } from "@/lib/events/upcoming-query";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ function toEventCardRow(row: Record<string, unknown>): EventCardRow {
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -83,7 +85,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   const isDefaultQuery =
     !search && !location && !date && !priceMin && !priceMax && !freeOnly && !nearby;
   const cacheKey = isDefaultQuery
-    ? `events:${featured}:${categoryId ?? "all"}:${limit}:${offset}`
+    ? `events:${city.id}:${featured}:${categoryId ?? "all"}:${limit}:${offset}`
     : null;
 
   if (cacheKey) {
@@ -104,6 +106,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
 
   const whereClauses: string[] = [
     "e.status = 'published'",
+    citySql("e", city.id),
     "e.end_time >= NOW()",
   ];
   const params: unknown[] = [];

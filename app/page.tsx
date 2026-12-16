@@ -11,6 +11,7 @@ import { loadEventsList } from "@/lib/events/list";
 import { getWebAd } from "@/lib/ads/web";
 import { WebAdBanner } from "@/components/ads/WebAdBanner";
 import { Container, Section } from "@/components/ds";
+import { getWebCity } from "@/lib/cities";
 
 export const metadata: Metadata = {
   title: "Inside Karachi - Places & Deals in Karachi",
@@ -27,9 +28,10 @@ export const revalidate = 300;
  * just above the ink footer.
  */
 export default async function Home() {
+  const city = await getWebCity();
   const [categories, events, banks, areas, ad] = await Promise.all([
     getLandingCategories(),
-    loadEventsList().catch((error) => {
+    loadEventsList(city).catch((error) => {
       console.error("Landing events failed:", error);
       return null;
     }),

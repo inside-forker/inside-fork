@@ -16,6 +16,7 @@ import { getRecommendationCandidates } from "@/lib/recommendations/candidates";
 import { scoreCandidates, diversify, type ScoredCandidate } from "@/lib/recommendations/scoring";
 import { getTimeIntentBoostsByCategoryId } from "@/lib/recommendations/time-intent";
 import { getUserCategoryAffinity } from "@/lib/recommendations/affinity";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ function buildReasonText(candidate: ScoredCandidate): string {
 export const GET = mobileRoute(async (request: NextRequest) => {
   const { user } = await getOptionalMobileUser(request);
   await enforceMobileRateLimit(request, user?.id);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const limitRaw = Number(searchParams.get("limit"));
@@ -96,7 +98,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   const now = new Date();
 
   const [candidates, timeIntentByCategoryId, affinity] = await Promise.all([
-    getRecommendationCandidates({ lat, lng, now, onlyOpen: true }),
+    getRecommendationCandidates({ cityId: city.id, lat, lng, now, onlyOpen: true }),
     getTimeIntentBoostsByCategoryId(now),
     getUserCategoryAffinity({ userId: user?.id ?? null, anonId: user ? null : anonId }),
   ]);

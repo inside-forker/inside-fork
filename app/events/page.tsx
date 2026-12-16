@@ -3,6 +3,7 @@ import { loadEventsList } from "@/lib/events/list";
 import { parseEventFilters } from "@/lib/events/list-filters";
 import { getPageSectionsConfig } from "@/lib/page-sections/resolve";
 import { getWebAd } from "@/lib/ads/web";
+import { getWebCity } from "@/lib/cities";
 
 interface EventsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -10,9 +11,10 @@ interface EventsPageProps {
 
 /** /events: every upcoming event as its banner, with Date, Area, Type and Price filters. */
 export default async function EventsPage({ searchParams }: EventsPageProps) {
+  const city = await getWebCity();
   const [params, data, sections, ad] = await Promise.all([
     searchParams,
-    loadEventsList(),
+    loadEventsList(city),
     getPageSectionsConfig(),
     getWebAd("web_events"),
   ]);

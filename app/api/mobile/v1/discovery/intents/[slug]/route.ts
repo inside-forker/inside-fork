@@ -26,6 +26,7 @@ import {
   type ScoredDiscoveryCandidate,
 } from "@/lib/discovery/scoring";
 import { getUpcomingEventCards } from "@/lib/discovery/events";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +107,7 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
 
   const { user } = await getOptionalMobileUser(request);
   await enforceMobileRateLimit(request, user?.id);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -134,7 +136,7 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
   const now = new Date();
 
   const [candidates, filter] = await Promise.all([
-    getRecommendationCandidates({ lat, lng, now, poolSize: DISCOVERY_POOL_SIZE }),
+    getRecommendationCandidates({ cityId: city.id, lat, lng, now, poolSize: DISCOVERY_POOL_SIZE }),
     resolveIntentCategoryFilter(config),
   ]);
 
@@ -212,7 +214,7 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
       });
   }
 
-  const events = config.includeEvents ? await getUpcomingEventCards(EVENTS_LIMIT) : undefined;
+  const events = config.includeEvents ? await getUpcomingEventCards(EVENTS_LIMIT, city.id) : undefined;
 
   const reason =
     eligible.length === 0

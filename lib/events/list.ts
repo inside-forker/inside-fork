@@ -5,6 +5,8 @@ import { getImageSize } from "@/lib/images/dimensions";
 import { EVENT_AREAS, eventAreaKey, eventVenueLabel } from "@/lib/events/areas";
 import { eventDaySpan, formatEventClock, formatEventDateLine, karachiToday, type KarachiToday } from "@/lib/events/datetime";
 import type { EventFilterFields, FilterOption } from "@/lib/events/list-filters";
+import { citySql } from "@/lib/cities/sql";
+import type { City } from "@/lib/cities";
 
 /** An event banner with its pixel size, so it can be laid out uncropped. */
 export interface EventBanner {
@@ -60,11 +62,11 @@ export async function toEventBanner(url: string | null | undefined): Promise<Eve
 }
 
 /** Published events that haven't ended, soonest first, ready for /events. */
-export async function loadEventsList(now = new Date()): Promise<EventsListData> {
+export async function loadEventsList(city: City, now = new Date()): Promise<EventsListData> {
   const { rows } = await query(
     `SELECT ${EVENT_CARD_SQL_COLUMNS}, e.featured_rank
      FROM ${EVENTS_FROM_SQL}
-     WHERE e.status = 'published' AND e.end_time >= now()
+     WHERE e.status = 'published' AND ${citySql("e", city.id)} AND e.end_time >= now()
      ORDER BY e.start_time ASC, e.id ASC
      LIMIT 200`,
   );

@@ -28,6 +28,8 @@ import {
   type ListingCardDTO,
   type ListingImageDTO,
 } from "@/lib/mobile/mappers";
+import { citySql } from "@/lib/cities/sql";
+import type { City } from "@/lib/cities";
 
 const OPEN_NOW_CATEGORY_SLUG = "food-drinks";
 const OPEN_NOW_LIMIT = 12;
@@ -65,13 +67,13 @@ async function loadListingImages(
   return imagesByListing;
 }
 
-async function fetchOpenNowListings(): Promise<ListingCardDTO[]> {
+async function fetchOpenNowListings(cityId: number): Promise<ListingCardDTO[]> {
   const openIds = await getOpenListingIds("now");
   if (openIds.length === 0) return [];
 
   const resolved = await resolveCategoryBySlugWithScope(OPEN_NOW_CATEGORY_SLUG);
   const params: unknown[] = [openIds];
-  const where = [`ld.status = 'published'`, `ld.id = ANY($1::bigint[])`];
+  const where = [`ld.status = 'published'`, citySql("ld", cityId), `ld.id = ANY($1::bigint[])`];
 
   if (resolved && resolved.categoryIds.length > 0) {
     params.push(resolved.categoryIds);
@@ -110,13 +112,14 @@ async function fetchOpenNowListings(): Promise<ListingCardDTO[]> {
   }));
 }
 
-async function fetchForYouListings(): Promise<ListingCardDTO[]> {
+async function fetchForYouListings(cityId: number): Promise<ListingCardDTO[]> {
   const { rows } = await query(
     `SELECT ${LISTING_CARD_COLUMNS.split(", ")
       .map((c) => `ld.${c}`)
       .join(", ")}
      FROM listings_with_details ld
      WHERE ld.status = 'published'
+       AND ${citySql("ld", cityId)}
      ORDER BY
        (ld.avg_rating IS NOT NULL AND ld.avg_rating >= 3.5) DESC,
        ld.is_featured DESC NULLS LAST,
@@ -166,11 +169,12 @@ async function enrichEventCards(
   );
 }
 
-async function fetchSpineEvents(): Promise<EventCardDTO[]> {
+async function fetchSpineEvents(cityId: number): Promise<EventCardDTO[]> {
   const { rows } = await query(
     `SELECT ${EVENT_CARD_SQL_COLUMNS}
      FROM ${EVENTS_FROM_SQL}
      WHERE e.status = 'published'
+       AND ${citySql("e", cityId)}
        AND e.end_time >= now()
        AND e.is_featured IS NOT TRUE
      ORDER BY e.start_time ASC, e.id ASC
@@ -192,13 +196,14 @@ export type HomeFeedPayload = {
 /**
  * Sequential on purpose (prod pool max:1). Each step is already batched SQL.
  */
-export async function resolveHomeFeed(): Promise<HomeFeedPayload> {
-  const opener = await resolveHomeOpenerSlides();
-  const spine = await fetchSpineEvents();
-  const openNow = await fetchOpenNowListings();
-  const forYou = await fetchForYouListings();
+export async function resolveHomeFeed(city: City): Promise<HomeFeedPayload> {
+  const opener = await resolveHomeOpenerSlides(city);
+  const spine = await fetchSpineEvents(city.id);
+  const openNow = await fetchOpenNowListings(city.id);
+  const forYou = await fetchForYouListings(city.id);
 
   const upcomingRows = await fetchUpcomingPublishedEvents({
+    cityId: city.id,
     limit: UPCOMING_EVENTS_LIMIT,
   });
   const upcomingEvents = await enrichEventCards(

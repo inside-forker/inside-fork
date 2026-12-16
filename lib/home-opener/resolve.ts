@@ -20,6 +20,8 @@ import {
   type HomeOpenerConfig,
   type HomeOpenerSlideRef,
 } from "@/lib/home-opener/types";
+import { citySql } from "@/lib/cities/sql";
+import type { City } from "@/lib/cities";
 
 export type BrandMemberInfo = {
   id: number;
@@ -127,7 +129,7 @@ async function loadListingImages(
   return imagesByListing;
 }
 
-async function fetchEventsByIds(ids: number[]): Promise<Map<number, EventCardDTO>> {
+async function fetchEventsByIds(ids: number[], cityId?: number): Promise<Map<number, EventCardDTO>> {
   const map = new Map<number, EventCardDTO>();
   if (ids.length === 0) return map;
   const { rows } = await query(
@@ -139,7 +141,7 @@ async function fetchEventsByIds(ids: number[]): Promise<Map<number, EventCardDTO
             e.location_name, e.address, e.latitude, e.longitude, e.category_id
      FROM events e
      LEFT JOIN profiles p ON p.id = e.organizer_id
-     WHERE e.id = ANY($1)`,
+     WHERE e.id = ANY($1) ${cityId != null ? `AND ${citySql("e", cityId)}` : ""}`,
     [ids],
   );
   if (rows.length === 0) return map;
@@ -153,13 +155,13 @@ async function fetchEventsByIds(ids: number[]): Promise<Map<number, EventCardDTO
   return map;
 }
 
-async function fetchListingsByIds(ids: number[]): Promise<Map<number, ListingCardDTO>> {
+async function fetchListingsByIds(ids: number[], cityId?: number): Promise<Map<number, ListingCardDTO>> {
   const map = new Map<number, ListingCardDTO>();
   if (ids.length === 0) return map;
   const { rows } = await query(
     `SELECT ${LISTING_CARD_COLUMNS}
      FROM listings_with_details
-     WHERE id = ANY($1)`,
+     WHERE id = ANY($1) ${cityId != null ? `AND ${citySql(null, cityId)}` : ""}`,
     [ids],
   );
   if (rows.length === 0) return map;
@@ -181,7 +183,7 @@ type BrandFetchResult = {
   categoryName: string | null;
 };
 
-async function fetchBrandsByIds(ids: number[]): Promise<Map<number, BrandFetchResult>> {
+async function fetchBrandsByIds(ids: number[], cityId?: number): Promise<Map<number, BrandFetchResult>> {
   const map = new Map<number, BrandFetchResult>();
   if (ids.length === 0) return map;
 
@@ -204,7 +206,7 @@ async function fetchBrandsByIds(ids: number[]): Promise<Map<number, BrandFetchRe
        ORDER BY is_primary DESC NULLS LAST, display_order ASC NULLS LAST, id ASC
        LIMIT 1
      ) img ON true
-     WHERE m.group_id = ANY($1) AND l.status = 'published'
+     WHERE m.group_id = ANY($1) AND l.status = 'published' ${cityId != null ? `AND ${citySql("l", cityId)}` : ""}
      ORDER BY m.sort_order ASC, l.name ASC`,
     [ids],
   );
@@ -369,7 +371,7 @@ export async function previewHomeOpenerSlides(
   return previews;
 }
 
-async function fetchFeaturedEvent(): Promise<EventCardDTO | null> {
+async function fetchFeaturedEvent(cityId: number): Promise<EventCardDTO | null> {
   const { rows } = await query(
     `SELECT e.id AS event_id, e.name AS event_name, e.slug AS event_slug,
             e.description AS event_description, e.status AS event_status,
@@ -380,6 +382,7 @@ async function fetchFeaturedEvent(): Promise<EventCardDTO | null> {
      FROM events e
      LEFT JOIN profiles p ON p.id = e.organizer_id
      WHERE e.status = 'published'
+       AND ${citySql("e", cityId)}
        AND e.end_time >= NOW()
        AND e.is_featured = true
      ORDER BY e.featured_rank DESC NULLS LAST, e.start_time ASC, e.id ASC
@@ -394,6 +397,7 @@ async function fetchFeaturedEvent(): Promise<EventCardDTO | null> {
 async function fetchTrendingListings(
   limit: number,
   excludeIds: Set<number>,
+  cityId: number,
 ): Promise<ListingCardDTO[]> {
   if (limit <= 0) return [];
 
@@ -401,6 +405,7 @@ async function fetchTrendingListings(
     `SELECT ${LISTING_CARD_COLUMNS}
      FROM listings_with_details
      WHERE status = 'published'
+       AND ${citySql(null, cityId)}
      ORDER BY is_featured DESC NULLS LAST,
               avg_rating DESC NULLS LAST,
               review_count DESC NULLS LAST,
@@ -425,11 +430,12 @@ async function resolveAutoSlides(
   maxSlides: number,
   excludeListingIds: Set<number>,
   excludeEventIds: Set<number>,
+  cityId: number,
 ): Promise<HomeOpenerResolvedSlide[]> {
   const slides: HomeOpenerResolvedSlide[] = [];
 
   if (slides.length < maxSlides && excludeEventIds.size === 0) {
-    const featured = await fetchFeaturedEvent();
+    const featured = await fetchFeaturedEvent(cityId);
     if (featured?.event_id != null && !excludeEventIds.has(featured.event_id)) {
       slides.push({ kind: "event", event: featured });
       excludeEventIds.add(featured.event_id);
@@ -438,7 +444,7 @@ async function resolveAutoSlides(
 
   const remaining = maxSlides - slides.length;
   if (remaining > 0) {
-    const listings = await fetchTrendingListings(remaining, excludeListingIds);
+    const listings = await fetchTrendingListings(remaining, excludeListingIds, cityId);
     for (const listing of listings) {
       slides.push({ kind: "listing", listing });
       if (listing.id != null) excludeListingIds.add(listing.id);
@@ -453,7 +459,7 @@ async function resolveAutoSlides(
  * refs), then optionally fill with the auto algorithm up to MAX_SLIDES.
  * Empty curated + auto = empty array (client can hide the block).
  */
-export async function resolveHomeOpenerSlides(): Promise<{
+export async function resolveHomeOpenerSlides(city: City): Promise<{
   source: "curated" | "auto" | "mixed";
   slides: HomeOpenerResolvedSlide[];
   config: HomeOpenerConfig;
@@ -469,9 +475,9 @@ export async function resolveHomeOpenerSlides(): Promise<{
   const brandIds = config.slides.filter((r) => r.kind === "brand").map((r) => r.id);
 
   const [eventsMap, listingsMap, brandsMap] = await Promise.all([
-    fetchEventsByIds(eventIds),
-    fetchListingsByIds(listingIds),
-    fetchBrandsByIds(brandIds),
+    fetchEventsByIds(eventIds, city.id),
+    fetchListingsByIds(listingIds, city.id),
+    fetchBrandsByIds(brandIds, city.id),
   ]);
 
   for (const ref of config.slides) {
@@ -495,7 +501,7 @@ export async function resolveHomeOpenerSlides(): Promise<{
           name: brand.name,
           slug: brand.slug,
           image_url: ref.custom_image_url || brand.sampleImage,
-          kicker: ref.kicker || "Trending in Karachi",
+          kicker: ref.kicker || `Trending in ${city.name}`,
           category_name: brand.categoryName,
           pinned_listing_id: ref.pinned_listing_id || null,
           members: brand.members,
@@ -516,6 +522,7 @@ export async function resolveHomeOpenerSlides(): Promise<{
       HOME_OPENER_MAX_SLIDES,
       usedListings,
       usedEvents,
+      city.id,
     );
     return { source: "auto", slides: auto, config };
   }
@@ -528,6 +535,7 @@ export async function resolveHomeOpenerSlides(): Promise<{
     HOME_OPENER_MAX_SLIDES - curated.length,
     usedListings,
     usedEvents,
+    city.id,
   );
   // Auto fill is listings-oriented; skip duplicate events already curated.
   const filled = fill.filter((s) => {

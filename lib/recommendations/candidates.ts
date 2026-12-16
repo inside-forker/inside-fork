@@ -9,6 +9,7 @@ import { query } from "@/lib/db";
 import { getListingCategoryIdsMap } from "@/lib/listings/sync-listing-categories";
 import { RECS_TIMEZONE } from "./constants";
 import type { CandidateInput, OpenState } from "./scoring";
+import { citySql } from "@/lib/cities/sql";
 
 const CANDIDATE_POOL_SIZE = 150;
 const NEARBY_RADIUS_METERS = 20_000;
@@ -113,6 +114,8 @@ export function computeClosesLate(rows: OpeningHourRow[] | undefined): boolean {
 }
 
 export type CandidateContext = {
+  /** Only places in this city (lib/cities). */
+  cityId: number;
   lat: number | null;
   lng: number | null;
   now: Date;
@@ -134,7 +137,9 @@ export async function getRecommendationCandidates(
   let baseRows: Array<{ id: number; distanceMeters: number | null }>;
   if (ctx.lat != null && ctx.lng != null) {
     const { rows } = await query(
-      `SELECT id, status, distance_meters FROM get_nearby_listings($1, $2, $3, $4)`,
+      `SELECT n.id, n.status, n.distance_meters
+         FROM get_nearby_listings($1, $2, $3, $4) n
+         JOIN listings l ON l.id = n.id AND ${citySql("l", ctx.cityId)}`,
       [ctx.lat, ctx.lng, NEARBY_RADIUS_METERS, poolSize],
     );
     baseRows = (rows as Array<{ id: number; status: string; distance_meters: number | string }>)
@@ -144,6 +149,7 @@ export async function getRecommendationCandidates(
     const { rows } = await query(
       `SELECT id FROM listings_with_details
        WHERE status = 'published'
+         AND ${citySql(null, ctx.cityId)}
          AND EXISTS (SELECT 1 FROM listing_images li WHERE li.listing_id = listings_with_details.id)
        ORDER BY created_at DESC NULLS LAST, id DESC
        LIMIT $1`,

@@ -16,6 +16,7 @@ import {
   EVENT_CARD_SQL_COLUMNS,
   EVENTS_FROM_SQL,
 } from "@/lib/events/upcoming-query";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +102,7 @@ function buildReasonText(
 export const GET = mobileRoute(async (request: NextRequest) => {
   const { user } = await getOptionalMobileUser(request);
   await enforceMobileRateLimit(request, user?.id);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const limitRaw = Number(searchParams.get("limit"));
@@ -122,6 +124,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
         `SELECT ${EVENT_CARD_SQL_COLUMNS}
          FROM ${EVENTS_FROM_SQL}
          WHERE e.status = 'published'
+           AND ${citySql("e", city.id)}
            AND e.end_time >= NOW()
            AND e.is_featured IS NOT TRUE
          ORDER BY e.start_time ASC

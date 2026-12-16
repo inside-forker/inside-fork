@@ -6,6 +6,7 @@
  * `/events` + `/events/for-you` list routes.
  */
 import { query } from "@/lib/db";
+import { citySql } from "@/lib/cities/sql";
 
 /** Lean joins for index-friendly event feeds. */
 export const EVENTS_FROM_SQL =
@@ -103,12 +104,14 @@ function coerceUpcomingRow(
  * Soonest published events that have not ended yet (includes ongoing).
  */
 export async function fetchUpcomingPublishedEvents(options: {
+  /** Only events in this city (lib/cities). */
+  cityId: number;
   limit: number;
   featured?: boolean;
 }): Promise<UpcomingPublishedEventRow[]> {
   const limit = Math.max(1, Math.min(options.limit, 50));
   const params: unknown[] = [];
-  const where = ["e.status = 'published'", "e.end_time >= now()"];
+  const where = ["e.status = 'published'", citySql("e", options.cityId), "e.end_time >= now()"];
 
   if (options.featured) {
     where.push("e.is_featured = true");

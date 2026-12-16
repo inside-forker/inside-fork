@@ -5,6 +5,7 @@ import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
 import { resolveHomeOpenerSlides } from "@/lib/home-opener/resolve";
 import { HOME_OPENER_MAX_SLIDES } from "@/lib/home-opener/types";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
 
   try {
-    const { source, slides, config } = await resolveHomeOpenerSlides();
+    const { source, slides, config } = await resolveHomeOpenerSlides(await resolveMobileCity(request));
     return ok({
       source,
       fill_remaining: config.fill_remaining,

@@ -13,8 +13,8 @@ import {
 } from "@/lib/events/upcoming-query";
 import { toEventCard, type EventCardDTO, type EventCardRow } from "@/lib/mobile/mappers";
 
-export async function getUpcomingEventCards(limit: number): Promise<EventCardDTO[]> {
-  const rows = await fetchUpcomingPublishedEvents({ limit });
+export async function getUpcomingEventCards(limit: number, cityId: number): Promise<EventCardDTO[]> {
+  const rows = await fetchUpcomingPublishedEvents({ cityId, limit });
 
   return rows.map((row) =>
     toEventCard({
