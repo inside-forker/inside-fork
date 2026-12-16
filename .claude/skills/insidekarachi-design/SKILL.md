@@ -32,6 +32,13 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
 - **Visual, not texty.** Lead with real photos, banners, colour and shape. Keep details to one or two lines, and keep descriptions short and clamped. Stacked text blocks, grey label/value boxes and a heading over every block read as "dumped".
 - **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions. On phones, the page title and search share one row.
 - **Hairlines, not outlines.** Borders are 1px `border-border` (#E5E7EB) or none. Never 2px ink outlines.
+- **One spacing rhythm on every page** (INSID-344, 16 Dec 2026). Section padding/margins and page-header padding/margins are the same on all pages, so the distance between sections looks the same wherever you are. Don't tune spacing per page. These values come from /events, /discounts, /listings and /search, which already share them:
+  - **Page frame:** `mx-auto w-full max-w-[1200px] px-5 lg:px-8`.
+  - **Page header:** starts `pt-4 lg:pt-8` below the site header. The title is `text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9`. On phones it shares one row with search (see Compact). Leave `mt-4 lg:mt-6` between the header row and the first section.
+  - **Between sections:** 32px on phones and 48px on desktop. A section on white gets `pt-8 lg:pt-12`. A coloured band (ink, cream or muted) gets `py-8 lg:py-12`, so it has the same distance on both sides.
+  - **Section header:** the title is `text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:text-xl lg:leading-[26px]`, with an optional count or link on the right, and `mb-3 lg:mb-4` before the content.
+  - **Page end:** `pb-12 lg:pb-16` after the last section.
+  - The homepage, account pages (/dashboard), event and place pages still differ. Bring each into line when it is next touched. Don't fix them as a side effect of unrelated work.
 - **Search is pinned, with a filter** (INSID-337, 9 Dec 2026). On every page, one search bar stays stuck to the top with a filter button beside it, following the app's flow. It replaces the phone bottom search pill (INSID-305). Its exact form waits on the round 2 pick on the search canvas.
 - **No carousels on the landing page.**
   - The homepage (`/`) has no carousels, hero sliders or horizontal scroll rows. It uses grids, photo bentos and short stacks.
@@ -167,7 +174,7 @@ Do not put an uppercase eyebrow above every heading, and do not number sections 
 
 ## Layout and composition
 
-Build pages from `Section` and `Container` in `components/ds`, with `Heading` and `Label` set to Inter (see The kit). Do not hand-roll section padding or max-widths.
+Build pages from `Section` and `Container` in `components/ds`, with `Heading` and `Label` set to Inter (see The kit). Do not hand-roll section padding or max-widths. Page frame, header and section spacing follow **One spacing rhythm on every page** in Client decisions. Those values win over the `Section` `size` scale.
 
 Structure comes from full-width bands with large vertical padding, using the section backgrounds from Color (white by default). Vary the rhythm: not every band needs the same height or the same internal layout. Three identical stacked bands is still a template.
 
