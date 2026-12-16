@@ -12,6 +12,7 @@ import {
   type ListingImageDTO,
   type ListingRowLike,
 } from "@/lib/mobile/mappers";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,8 @@ function buildTopRatedCard(
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
+  const inCity = citySql("ld", city.id);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -140,7 +143,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          LEFT JOIN insider_reviews ir ON ir.listing_id = ld.id
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND l.top_rated_pinned = true
            AND l.top_rated_hidden = false
          ORDER BY l.top_rated_pinned_at DESC NULLS LAST, ld.id ASC`,
@@ -152,7 +155,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          JOIN insider_reviews ir ON ir.listing_id = ld.id
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND l.top_rated_hidden = false
            AND l.top_rated_pinned = false
            AND ir.cnt >= $1`,
@@ -179,7 +182,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          JOIN insider_reviews ir ON ir.listing_id = ld.id
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND l.top_rated_hidden = false
            AND l.top_rated_pinned = false
            AND ir.cnt >= $3
@@ -212,7 +215,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
                   NULL::numeric AS weighted_score
            FROM listings_with_details ld
            JOIN listings l ON l.id = ld.id
-           WHERE ld.status = 'published'
+           WHERE ld.status = 'published' AND ${inCity}
              AND l.top_rated_hidden = false
              AND ld.id != ALL($1::int[])
            ORDER BY ld.avg_rating DESC NULLS LAST, ld.review_count DESC, ld.id ASC

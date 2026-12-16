@@ -12,6 +12,7 @@ import {
 
 export type { City } from "./types";
 export { findCity, pickCity } from "./pick";
+export { citySql } from "./sql";
 
 type CityRow = {
   id: string | number;

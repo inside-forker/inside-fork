@@ -16,6 +16,7 @@ import {
 import { ok } from "@/lib/mobile/response";
 import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { DETOUR_CATEGORY_EXCLUSION_SQL } from "@/lib/mobile/detour-exclusions";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ type RecentlyAddedRow = Record<string, unknown> & {
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
+  const inCity = citySql("ld", city.id);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -48,13 +51,13 @@ export const GET = mobileRoute(async (request: NextRequest) => {
       query(
         `SELECT COUNT(*)::integer AS total
          FROM listings_with_details ld
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND ${DETOUR_CATEGORY_EXCLUSION_SQL}`,
       ),
       query(
         `SELECT ${LISTING_CARD_COLUMNS}, ld.created_at AS added_at
          FROM listings_with_details ld
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND ${DETOUR_CATEGORY_EXCLUSION_SQL}
          ORDER BY ld.created_at DESC NULLS LAST, ld.id DESC
          LIMIT $1 OFFSET $2`,

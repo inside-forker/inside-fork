@@ -13,6 +13,7 @@ import {
   tokenizeQuery,
 } from "@/lib/utils/places-search";
 import { sanitizeSearchTerm } from "@/lib/utils/search-sanitization";
+import { citySql } from "@/lib/cities/sql";
 
 export const PLACES_DEFAULT_LIMIT = 20;
 export const PLACES_MAX_LIMIT = 40;
@@ -76,12 +77,14 @@ export function clampPlacesLimit(raw: number | undefined | null): number {
 }
 
 async function searchUpcomingEvents({
+  cityId,
   searchTerm,
   limit,
   offset,
   lat,
   lng,
 }: {
+  cityId: number;
   searchTerm: string;
   limit: number;
   offset: number;
@@ -132,6 +135,7 @@ async function searchUpcomingEvents({
     LEFT JOIN categories c ON c.id = e.category_id
     LEFT JOIN venues v ON v.id = e.venue_id
     WHERE e.status = 'published'
+      AND ${citySql("e", cityId)}
       AND e.end_time >= NOW()
       AND (
         e.name ILIKE $2
@@ -178,6 +182,8 @@ async function searchUpcomingEvents({
 }
 
 export type QueryPlacesInput = {
+  /** Only places and events in this city (lib/cities). */
+  cityId: number;
   q: string;
   limit?: number;
   offset?: number;
@@ -206,6 +212,7 @@ export async function queryPlaces(
 
   if (searchType === "events") {
     const eventsRes = await searchUpcomingEvents({
+      cityId: input.cityId,
       searchTerm: rawQuery,
       limit,
       offset,
@@ -241,6 +248,7 @@ export async function queryPlaces(
   const eventsPromise =
     searchType === "all"
       ? searchUpcomingEvents({
+          cityId: input.cityId,
           searchTerm: rawQuery,
           limit: Math.min(6, limit),
           offset,
@@ -378,7 +386,7 @@ export async function queryPlaces(
              WHERE lc.listing_id = l.id
            ) AS category_relevance
          FROM candidates c
-         JOIN listings l ON l.id = c.id
+         JOIN listings l ON l.id = c.id AND ${citySql("l", input.cityId)}
          LEFT JOIN categories cat ON cat.id = l.category_id
        ),
        ranked AS (

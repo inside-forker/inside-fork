@@ -6,6 +6,7 @@ import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
 import { sanitizeSearchTerm } from "@/lib/utils/search-sanitization";
 import { sortFetchedListingsBySearchRelevance } from "@/lib/listings/search-relevance";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ type SearchResult =
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const rawQuery = searchParams.get("q") ?? "";
@@ -99,6 +101,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
         `SELECT id, name, slug, description, address, category_name, is_featured, avg_rating, review_count
          FROM listings_with_details
          WHERE status = 'published'
+           AND ${citySql(null, city.id)}
            AND (name ILIKE $1 OR description ILIKE $1 OR address ILIKE $1)
          LIMIT $2`,
         [searchTerm, Math.min(50, limit * 3)],
@@ -109,6 +112,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
            to_json(end_time) #>> '{}' AS end_time
          FROM events
          WHERE status = 'published'
+           AND ${citySql(null, city.id)}
            AND (name ILIKE $1 OR description ILIKE $1)
            AND start_time >= NOW()
          LIMIT $2`,

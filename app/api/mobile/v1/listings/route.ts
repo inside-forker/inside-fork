@@ -23,6 +23,7 @@ import {
   resolveListingCovers,
 } from "@/lib/mobile/listing-covers";
 import { getClosingTimes, getOpenListingIds } from "@/lib/listings/open-status";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 /** Explicit column list for `listings_with_details` - never use `*`. */
 const LISTING_CARD_SQL_COLUMNS =
@@ -76,6 +77,7 @@ const SUPPORTED_SORTS = new Set([
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -151,7 +153,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
     }
   }
 
-  const whereClauses: string[] = [`status = 'published'`];
+  const whereClauses: string[] = [`status = 'published'`, citySql(null, city.id)];
   const params: unknown[] = [];
 
   if (categoryIds.length > 0) {

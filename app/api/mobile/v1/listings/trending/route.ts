@@ -12,6 +12,7 @@ import {
   LISTING_CARD_COLUMNS,
   type ListingImageDTO,
 } from "@/lib/mobile/mappers";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +112,8 @@ function buildTrendingCard(
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
+  const inCity = citySql("ld", city.id);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -118,7 +121,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
     maxLimit: 50,
   });
 
-  const cacheKey = `${page}:${limit}`;
+  const cacheKey = `${city.id}:${page}:${limit}`;
   const cached = trendingPageCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return ok(cached.listings, { pagination: cached.pagination }, {
@@ -161,7 +164,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
       `SELECT ${CARD_COLUMNS_QUALIFIED}
        FROM listings_with_details ld
        JOIN listings l ON l.id = ld.id
-       WHERE ld.status = 'published'
+       WHERE ld.status = 'published' AND ${inCity}
          AND l.trending_pinned = true
          AND l.trending_hidden = false
        ORDER BY l.trending_pinned_at DESC NULLS LAST, ld.id ASC`,
@@ -174,7 +177,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
        LEFT JOIN recent_favorites rf ON rf.listing_id = ld.id
        LEFT JOIN recent_reviews rr ON rr.listing_id = ld.id
        LEFT JOIN recent_checkins rc ON rc.listing_id = ld.id
-       WHERE ${ORGANIC_ELIGIBILITY_SQL}`,
+       WHERE ${ORGANIC_ELIGIBILITY_SQL} AND ${inCity}`,
     );
     pinnedRows = pinned as TrendingRow[];
     organicTotal = countRows[0]?.total ?? 0;
@@ -206,7 +209,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          LEFT JOIN recent_favorites rf ON rf.listing_id = ld.id
          LEFT JOIN recent_reviews rr ON rr.listing_id = ld.id
          LEFT JOIN recent_checkins rc ON rc.listing_id = ld.id
-         WHERE ${ORGANIC_ELIGIBILITY_SQL}
+         WHERE ${ORGANIC_ELIGIBILITY_SQL} AND ${inCity}
          ORDER BY trending_score DESC, ld.avg_rating DESC NULLS LAST, ld.id ASC
          LIMIT $1 OFFSET $2`,
         [organicNeeded, organicOffset],
@@ -232,7 +235,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
           `SELECT ${CARD_COLUMNS_QUALIFIED}
            FROM listings_with_details ld
            JOIN listings l ON l.id = ld.id
-           WHERE ld.status = 'published'
+           WHERE ld.status = 'published' AND ${inCity}
              AND l.trending_hidden = false
              AND (ld.avg_rating IS NULL OR ld.avg_rating = 0 OR ld.avg_rating >= 3.5)
              AND ld.id != ALL($1::int[])

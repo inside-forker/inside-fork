@@ -18,6 +18,7 @@ import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { getOptionalMobileUser } from "@/lib/mobile/auth";
 import { getUserCategoryAffinity } from "@/lib/recommendations/affinity";
 import { DETOUR_CATEGORY_EXCLUSION_SQL } from "@/lib/mobile/detour-exclusions";
+import { citySql, resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,8 @@ function buildHiddenGemCard(
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
+  const inCity = citySql("ld", city.id);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -121,7 +124,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          ${FAVORITE_COUNTS_JOIN}
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND l.hidden_gem_pinned = true
            AND l.hidden_gem_hidden = false
            AND ${DETOUR_CATEGORY_EXCLUSION_SQL}
@@ -132,7 +135,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          ${FAVORITE_COUNTS_JOIN}
-         WHERE ${ORGANIC_ELIGIBILITY_SQL}`,
+         WHERE ${ORGANIC_ELIGIBILITY_SQL} AND ${inCity}`,
         [MIN_RATING, MIN_REVIEWS, MAX_REVIEWS, MAX_FAVORITES],
       ),
     ]);
@@ -156,7 +159,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          FROM listings_with_details ld
          JOIN listings l ON l.id = ld.id
          ${FAVORITE_COUNTS_JOIN}
-         WHERE ld.status = 'published'
+         WHERE ld.status = 'published' AND ${inCity}
            AND l.hidden_gem_hidden = false
            AND l.hidden_gem_pinned = false
            AND ld.is_featured = false
@@ -206,7 +209,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
            FROM listings_with_details ld
            JOIN listings l ON l.id = ld.id
            ${FAVORITE_COUNTS_JOIN}
-           WHERE ld.status = 'published'
+           WHERE ld.status = 'published' AND ${inCity}
              AND l.hidden_gem_hidden = false
              AND ld.is_featured = false
              AND COALESCE(ld.review_count, 0) < $2

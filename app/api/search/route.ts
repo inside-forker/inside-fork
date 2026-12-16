@@ -12,6 +12,7 @@ import { extractArea } from "@/lib/outing/templates";
 import { normalizeSearchText } from "@/lib/utils/places-search";
 import { sanitizeSearchTerm } from "@/lib/utils/search-sanitization";
 import { NextRequest, NextResponse } from "next/server";
+import { resolveWebApiCity } from "@/lib/cities";
 
 const POSTS_APPEND_LIMIT = 3;
 
@@ -101,8 +102,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const city = await resolveWebApiCity(request);
     const [places, guides] = await Promise.all([
       queryPlaces({
+        cityId: city.id,
         q,
         limit,
         offset,

@@ -11,6 +11,7 @@ import {
   PlacesSearchValidationError,
   queryPlaces,
 } from "@/lib/search/query-places";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,9 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   }
 
   try {
+    const city = await resolveMobileCity(request);
     const result = await queryPlaces({
+      cityId: city.id,
       q: rawQuery,
       limit,
       offset,
