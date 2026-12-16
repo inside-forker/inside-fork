@@ -4,6 +4,7 @@ import { loadDiscountBanks, loadDiscounts } from "@/lib/discounts/catalog";
 import { parseDiscountView } from "@/lib/discounts/types";
 import { DiscountsBrowser } from "@/components/discounts/DiscountsBrowser";
 import { getWebAd } from "@/lib/ads/web";
+import { getWebCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -28,9 +29,10 @@ export default async function DiscountsPage({ searchParams }: DiscountsPageProps
   const view = { ...parseDiscountView(params), tier: null };
 
   try {
+    const city = await getWebCity();
     const [data, banks, ad] = await Promise.all([
-      loadDiscounts(view, { userId: session?.userId ?? null }),
-      loadDiscountBanks(),
+      loadDiscounts(view, { cityId: city.id, userId: session?.userId ?? null }),
+      loadDiscountBanks(city.id),
       getWebAd("web_discounts"),
     ]);
     return (

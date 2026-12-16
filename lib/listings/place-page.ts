@@ -130,7 +130,7 @@ function hoursWeek(rows: Row[]): WeekHours {
 
 async function loadOffers(listingId: number): Promise<{ offers: PlaceOffer[]; banks: DiscountBank[] }> {
   const { rows } = await query(
-    `SELECT d.id, d.title, d.description, d.discount_value, d.bank_id, d.end_date,
+    `SELECT d.id, d.title, d.description, d.discount_value, d.bank_id, d.end_date, d.city_id,
             b.name AS bank_name, b.logo_url AS bank_logo
        FROM deals d
        LEFT JOIN banks b ON b.id = d.bank_id
@@ -147,7 +147,8 @@ async function loadOffers(listingId: number): Promise<{ offers: PlaceOffer[]; ba
   // resolved each deal's card references.
   const cardsByDeal = new Map<string, { labels: string[]; ids: number[]; byBank: boolean }>();
   try {
-    const catalog = await getCompiledCatalog();
+    // The place's own city (a deal always shares its listing's city).
+    const catalog = await getCompiledCatalog(Number(rows[0].city_id));
     for (const d of catalog.deals) {
       if (d.listingId === listingId) {
         cardsByDeal.set(d.id, {

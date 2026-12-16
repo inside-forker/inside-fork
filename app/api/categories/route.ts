@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { resolveWebApiCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -8,6 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const includeAll = searchParams.get("all") === "true";
+    const city = await resolveWebApiCity(request);
 
     let rows: Array<{
       id: string | number;
@@ -33,9 +36,9 @@ export async function GET(request: NextRequest) {
           SELECT t.root_id, c.id FROM categories c JOIN cat_tree t ON c.parent_id = t.id
         ),
         active_listings AS (
-          SELECT id, category_id FROM listings WHERE status = 'published' AND category_id IS NOT NULL
+          SELECT id, category_id FROM listings WHERE status = 'published' AND category_id IS NOT NULL AND ${citySql(null, city.id)}
           UNION
-          SELECT l.id, lc.category_id FROM listings l JOIN listing_categories lc ON lc.listing_id = l.id WHERE l.status = 'published' AND lc.category_id IS NOT NULL
+          SELECT l.id, lc.category_id FROM listings l JOIN listing_categories lc ON lc.listing_id = l.id WHERE l.status = 'published' AND lc.category_id IS NOT NULL AND ${citySql("l", city.id)}
         ),
         listing_counts AS (
           SELECT t.root_id AS category_id, COUNT(DISTINCT al.id) AS listing_count
@@ -46,7 +49,7 @@ export async function GET(request: NextRequest) {
         active_events AS (
           SELECT category_id, COUNT(*) AS event_count
           FROM events
-          WHERE status = 'published' AND end_time >= NOW()
+          WHERE status = 'published' AND end_time >= NOW() AND ${citySql(null, city.id)}
           GROUP BY category_id
         ),
         direct_listing_counts AS (

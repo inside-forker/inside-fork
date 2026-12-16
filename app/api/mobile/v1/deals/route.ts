@@ -10,6 +10,7 @@ import {
   getEndingSoonCatalog,
 } from "@/lib/mobile/deals-catalog";
 import type { MobileDealCategory } from "@/lib/mobile/deal-category";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -79,9 +80,10 @@ export const GET = mobileRoute(async (request: NextRequest) => {
     cardVariantId === null &&
     categoryFilter === null;
 
+  const city = await resolveMobileCity(request);
   const catalog = endingSoonOnly
-    ? await getEndingSoonCatalog(endingSoonDays)
-    : await getCompiledCatalog();
+    ? await getEndingSoonCatalog(endingSoonDays, city.id)
+    : await getCompiledCatalog(city.id);
 
   // Fast-path: Unfiltered request with matching ETag -> 304 Not Modified.
   // Skip when groupBy=listing — same ETag as the deal-first catalog would

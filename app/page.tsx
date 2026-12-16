@@ -30,13 +30,13 @@ export const revalidate = 300;
 export default async function Home() {
   const city = await getWebCity();
   const [categories, events, banks, areas, ad] = await Promise.all([
-    getLandingCategories(),
+    getLandingCategories(city.id),
     loadEventsList(city).catch((error) => {
       console.error("Landing events failed:", error);
       return null;
     }),
-    getLandingBanks(),
-    getLandingAreas(),
+    getLandingBanks(city.id),
+    getLandingAreas(city.id),
     getWebAd("web_home"),
   ]);
   const upcoming = events?.items.slice(0, 3) ?? [];

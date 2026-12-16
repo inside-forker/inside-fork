@@ -7,6 +7,7 @@ import { formatStat } from "@/lib/homepage/platform-stats";
 import { parseDiscountValue } from "@/lib/mobile/deals-feed";
 import { extractArea } from "@/lib/outing/templates";
 import { normalizeSearchText } from "@/lib/utils/places-search";
+import { citySql } from "@/lib/cities/sql";
 
 /* ------------------------------------------------------------------ categories */
 
@@ -38,12 +39,17 @@ export interface LandingCategory {
  * no places are left out.
  */
 const cachedCategories = unstable_cache(
-  async (): Promise<LandingCategory[]> => {
+  async (cityId: number): Promise<LandingCategory[]> => {
+    // Same count as the categories_with_published_listing_count view, for one city.
     const { rows } = await query(
-      `SELECT v.id, v.name, v.slug, v.parent_id, v.published_listing_count
-           FROM categories_with_published_listing_count v
-           JOIN categories c ON c.id = v.id
-          WHERE c.is_enabled = true`,
+      `SELECT c.id, c.name, c.slug, c.parent_id,
+              COUNT(DISTINCT l.id) AS published_listing_count
+           FROM categories c
+           LEFT JOIN listing_categories lc ON lc.category_id = c.id
+           LEFT JOIN listings l
+             ON l.id = lc.listing_id AND l.status = 'published' AND ${citySql("l", cityId)}
+          WHERE c.is_enabled = true
+          GROUP BY c.id, c.name, c.slug, c.parent_id`,
     );
     const count = new Map<number, number>();
     for (const r of rows)
@@ -77,9 +83,9 @@ const cachedCategories = unstable_cache(
   { revalidate: 3600, tags: ["listings"] },
 );
 
-export async function getLandingCategories(): Promise<LandingCategory[]> {
+export async function getLandingCategories(cityId: number): Promise<LandingCategory[]> {
   try {
-    return await cachedCategories();
+    return await cachedCategories(cityId);
   } catch (error) {
     console.error("Landing categories query failed:", error);
     return [];
@@ -126,8 +132,8 @@ const BANKS_SHOWN = 6;
  * aren't cached; the section just hides until the next request works.
  */
 const cachedBanks = unstable_cache(
-  async (): Promise<LandingBanks> => {
-    const all = (await getSupportedBanks()).filter((b) => b.dealsCount > 0);
+  async (cityId: number): Promise<LandingBanks> => {
+    const all = (await getSupportedBanks(cityId)).filter((b) => b.dealsCount > 0);
     const top = all.slice(0, BANKS_SHOWN);
     // getSupportedBanks returns [] when its query fails; don't cache that.
     if (top.length === 0) throw new Error("No banks with live offers");
@@ -140,7 +146,7 @@ const cachedBanks = unstable_cache(
                     l.address, l.category_id, d.discount_value,
                     (regexp_match(d.discount_value, '(\\d{1,3})\\s*%'))[1]::integer AS pct
                FROM deals d
-               JOIN listings l ON l.id = d.listing_id AND l.status = 'published'
+               JOIN listings l ON l.id = d.listing_id AND l.status = 'published' AND ${citySql("l", cityId)}
               WHERE d.is_active = true
                 AND (d.start_date IS NULL OR d.start_date <= NOW())
                 AND (d.end_date IS NULL OR d.end_date >= NOW())
@@ -169,7 +175,7 @@ const cachedBanks = unstable_cache(
       query(
         `SELECT COUNT(*)::integer AS n
              FROM deals d
-             JOIN listings l ON l.id = d.listing_id AND l.status = 'published'
+             JOIN listings l ON l.id = d.listing_id AND l.status = 'published' AND ${citySql("l", cityId)}
             WHERE d.is_active = true
               AND (d.start_date IS NULL OR d.start_date <= NOW())
               AND (d.end_date IS NULL OR d.end_date >= NOW())`,
@@ -217,9 +223,9 @@ const cachedBanks = unstable_cache(
   { revalidate: 300, tags: ["deals"] },
 );
 
-export async function getLandingBanks(): Promise<LandingBanks> {
+export async function getLandingBanks(cityId: number): Promise<LandingBanks> {
   try {
-    return await cachedBanks();
+    return await cachedBanks(cityId);
   } catch (error) {
     console.error("Landing banks query failed:", error);
     return { banks: [], totalOffers: 0, totalBanks: 0 };
@@ -255,10 +261,10 @@ export interface LandingArea {
 const AREA_LABELS = HOMEPAGE_AREAS.map((a) => a.label);
 
 const cachedAreas = unstable_cache(
-  async (): Promise<LandingArea[]> => {
+  async (cityId: number): Promise<LandingArea[]> => {
     const labels = AREA_LABELS;
     const [counts, { rows }] = await Promise.all([
-      getAreaPlaceCounts(labels),
+      getAreaPlaceCounts(labels, cityId),
       query(
         `SELECT a.area, p.id, p.name, p.slug, p.category_name, p.image_url
              FROM unnest($1::text[]) AS a(area)
@@ -273,6 +279,7 @@ const cachedAreas = unstable_cache(
                  ) img ON true
                  LEFT JOIN categories c ON c.id = l.category_id
                 WHERE l.status = 'published'
+                  AND ${citySql("l", cityId)}
                   AND l.address ILIKE '%' || a.area || '%'
                 ORDER BY (c.id = $2 OR c.parent_id = $2) DESC NULLS LAST,
                          l.is_featured DESC NULLS LAST, l.review_count DESC NULLS LAST,
@@ -302,9 +309,9 @@ const cachedAreas = unstable_cache(
   { revalidate: 3600, tags: ["listings"] },
 );
 
-export async function getLandingAreas(): Promise<LandingArea[]> {
+export async function getLandingAreas(cityId: number): Promise<LandingArea[]> {
   try {
-    return await cachedAreas();
+    return await cachedAreas(cityId);
   } catch (error) {
     console.error("Landing areas query failed:", error);
     return AREA_LABELS.map((label) => ({

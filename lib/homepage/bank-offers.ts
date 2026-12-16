@@ -10,6 +10,7 @@ import {
 } from "@/lib/mobile/deals-feed";
 import { extractArea } from "@/lib/outing/templates";
 import { normalizeSearchText } from "@/lib/utils/places-search";
+import { citySql } from "@/lib/cities/sql";
 
 export type SupportedBank = {
   id: number;
@@ -28,8 +29,9 @@ export type SupportedBank = {
  * live deal on it (active and not ended, the same rule as the listings deals
  * filter). Busiest first, then A-Z, like the app's bank index.
  */
+/** Banks with their live offer counts in one city (the city id is part of the cache key). */
 export const getSupportedBanks = unstable_cache(
-  async (): Promise<SupportedBank[]> => {
+  async (cityId: number): Promise<SupportedBank[]> => {
     try {
       const [{ rows: banksRows }, { rows: allCards }, { rows: dealRows }] =
         await Promise.all([
@@ -45,6 +47,7 @@ export const getSupportedBanks = unstable_cache(
             INNER JOIN listings l ON l.id = d.listing_id
             WHERE d.is_active = true
               AND l.status = 'published'
+              AND ${citySql("l", cityId)}
               AND (d.start_date IS NULL OR d.start_date <= NOW())
               AND (d.end_date IS NULL OR d.end_date >= NOW())
           `),

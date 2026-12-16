@@ -14,6 +14,7 @@ import {
   type MobileDealPreviewDTO,
 } from "@/lib/mobile/deals-feed";
 import { resolveListingCovers } from "@/lib/mobile/listing-covers";
+import { citySql } from "@/lib/cities/sql";
 
 type DealSqlRow = DealFeedRow & { listing_id: number | string };
 
@@ -45,10 +46,11 @@ const DEAL_SELECT = `
          l.address,
          c.slug AS category_slug`;
 
-let compiledCache: CompiledCatalog | null = null;
-let inflightCompilePromise: Promise<CompiledCatalog> | null = null;
-const endingSoonCache = new Map<number, CompiledCatalog>();
-const endingSoonInflight = new Map<number, Promise<CompiledCatalog>>();
+// Keyed by city id (full catalogue) and `${cityId}:${days}` (ending soon).
+const compiledCache = new Map<number, CompiledCatalog>();
+const inflightCompile = new Map<number, Promise<CompiledCatalog>>();
+const endingSoonCache = new Map<string, CompiledCatalog>();
+const endingSoonInflight = new Map<string, Promise<CompiledCatalog>>();
 
 async function enrichAndGroupDeals(
   dealRows: DealSqlRow[],
@@ -176,10 +178,11 @@ function etagForDeals(groupedDeals: MobileDealPreviewDTO[], prefix: string): str
   return `W/"deals-${createHash("md5").update(hashContent).digest("hex")}"`;
 }
 
-async function compileFullCatalog(): Promise<CompiledCatalog> {
+async function compileFullCatalog(cityId: number): Promise<CompiledCatalog> {
   const where: string[] = [
     "d.is_active = true",
     "l.status = 'published'",
+    citySql("l", cityId),
     "(d.start_date IS NULL OR d.start_date <= NOW())",
     "(d.end_date IS NULL OR d.end_date >= NOW())",
   ];
@@ -213,7 +216,7 @@ async function compileFullCatalog(): Promise<CompiledCatalog> {
     compiledAt: Date.now(),
   };
 
-  compiledCache = result;
+  compiledCache.set(cityId, result);
   return result;
 }
 
@@ -221,7 +224,7 @@ async function compileFullCatalog(): Promise<CompiledCatalog> {
  * Home "Ending soon" rail only needs ~8 rows. Compiling the full LIMIT 3000
  * catalog just to filter by expiry is the dominant deals-API cost on Home.
  */
-async function compileEndingSoonCatalog(days: number): Promise<CompiledCatalog> {
+async function compileEndingSoonCatalog(days: number, cityId: number): Promise<CompiledCatalog> {
   let dealRows: DealSqlRow[];
   try {
     const { rows } = await query(
@@ -232,6 +235,7 @@ async function compileEndingSoonCatalog(days: number): Promise<CompiledCatalog> 
        LEFT JOIN categories c ON c.id = l.category_id
        WHERE d.is_active = true
          AND l.status = 'published'
+         AND ${citySql("l", cityId)}
          AND (d.start_date IS NULL OR d.start_date <= NOW())
          AND d.end_date IS NOT NULL
          AND d.end_date >= NOW()
@@ -268,40 +272,42 @@ async function compileEndingSoonCatalog(days: number): Promise<CompiledCatalog> 
   };
 }
 
-export async function getCompiledCatalog(): Promise<CompiledCatalog> {
-  if (
-    compiledCache &&
-    Date.now() - compiledCache.compiledAt < CATALOG_CACHE_TTL_MS
-  ) {
-    return compiledCache;
-  }
-
-  if (!inflightCompilePromise) {
-    inflightCompilePromise = compileFullCatalog().finally(() => {
-      inflightCompilePromise = null;
-    });
-  }
-
-  return inflightCompilePromise;
-}
-
-export async function getEndingSoonCatalog(days: number): Promise<CompiledCatalog> {
-  const cached = endingSoonCache.get(days);
+/** Active deals at published places in one city, cached per city. */
+export async function getCompiledCatalog(cityId: number): Promise<CompiledCatalog> {
+  const cached = compiledCache.get(cityId);
   if (cached && Date.now() - cached.compiledAt < CATALOG_CACHE_TTL_MS) {
     return cached;
   }
 
-  let inflight = endingSoonInflight.get(days);
+  let inflight = inflightCompile.get(cityId);
   if (!inflight) {
-    inflight = compileEndingSoonCatalog(days)
+    inflight = compileFullCatalog(cityId).finally(() => {
+      inflightCompile.delete(cityId);
+    });
+    inflightCompile.set(cityId, inflight);
+  }
+
+  return inflight;
+}
+
+export async function getEndingSoonCatalog(days: number, cityId: number): Promise<CompiledCatalog> {
+  const key = `${cityId}:${days}`;
+  const cached = endingSoonCache.get(key);
+  if (cached && Date.now() - cached.compiledAt < CATALOG_CACHE_TTL_MS) {
+    return cached;
+  }
+
+  let inflight = endingSoonInflight.get(key);
+  if (!inflight) {
+    inflight = compileEndingSoonCatalog(days, cityId)
       .then((result) => {
-        endingSoonCache.set(days, result);
+        endingSoonCache.set(key, result);
         return result;
       })
       .finally(() => {
-        endingSoonInflight.delete(days);
+        endingSoonInflight.delete(key);
       });
-    endingSoonInflight.set(days, inflight);
+    endingSoonInflight.set(key, inflight);
   }
 
   return inflight;

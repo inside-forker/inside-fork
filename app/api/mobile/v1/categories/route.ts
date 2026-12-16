@@ -4,6 +4,8 @@ import { ok } from "@/lib/mobile/response";
 import { query } from "@/lib/db";
 import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
+import { resolveMobileCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
  * category reports everything underneath it.
  * Depth is not assumed — the recursive term walks `parent_id` for as many levels as exist.
  */
-const CATEGORY_COUNTS_CTE = `
+const categoryCountsCte = (cityId: number) => `
   WITH RECURSIVE tree AS (
     SELECT id AS root_id, id FROM categories
     UNION ALL
@@ -21,17 +23,17 @@ const CATEGORY_COUNTS_CTE = `
   distinct_listings AS (
     SELECT id AS listing_id, category_id
     FROM listings
-    WHERE status = 'published' AND category_id IS NOT NULL
+    WHERE status = 'published' AND category_id IS NOT NULL AND ${citySql(null, cityId)}
     UNION
     SELECT l.id AS listing_id, lc.category_id
     FROM listings l
     JOIN listing_categories lc ON lc.listing_id = l.id
-    WHERE l.status = 'published' AND lc.category_id IS NOT NULL
+    WHERE l.status = 'published' AND lc.category_id IS NOT NULL AND ${citySql("l", cityId)}
   ),
   distinct_events AS (
     SELECT id AS event_id, category_id
     FROM events
-    WHERE status = 'published' AND end_time >= NOW()
+    WHERE status = 'published' AND end_time >= NOW() AND ${citySql(null, cityId)}
   ),
   counts AS (
     SELECT
@@ -71,6 +73,7 @@ const CACHE_TTL_MS = 5_000;
 
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const rawType = searchParams.get("type");
@@ -79,7 +82,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
       ? rawType
       : null;
 
-  const cacheKey = type ?? "all";
+  const cacheKey = `${city.id}:${type ?? "all"}`;
   const cached = categoryCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return ok(cached.data, undefined, {
@@ -93,7 +96,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   try {
     const { rows } = type
       ? await query(
-          `${CATEGORY_COUNTS_CTE}
+          `${categoryCountsCte(city.id)}
            SELECT c.id, c.name, c.slug, c.parent_id, c.icon_name,
                   COALESCE(ct.listing_count, 0) AS listing_count,
                   COALESCE(ct.event_count, 0) AS event_count
@@ -109,7 +112,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
           [type],
         )
       : await query(
-          `${CATEGORY_COUNTS_CTE}
+          `${categoryCountsCte(city.id)}
            SELECT c.id, c.name, c.slug, c.parent_id, c.icon_name,
                   COALESCE(ct.listing_count, 0) AS listing_count,
                   COALESCE(ct.event_count, 0) AS event_count

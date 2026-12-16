@@ -28,19 +28,22 @@ import {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-let preparedCache: { compiledAt: number; list: Prepared[]; offers: number; banks: number } | null =
-  null;
+type PreparedCatalog = { compiledAt: number; list: Prepared[]; offers: number; banks: number };
+/** Per city id. */
+const preparedCache = new Map<number, PreparedCatalog>();
 let banksCache: { at: number; banks: DiscountBank[] } | null = null;
 let bankCardsCache: { at: number; cards: BankCard[] } | null = null;
 
-async function getPrepared() {
-  const catalog = await getCompiledCatalog();
-  if (preparedCache && preparedCache.compiledAt === catalog.compiledAt) return preparedCache;
+async function getPrepared(cityId: number): Promise<PreparedCatalog> {
+  const catalog = await getCompiledCatalog(cityId);
+  const cached = preparedCache.get(cityId);
+  if (cached && cached.compiledAt === catalog.compiledAt) return cached;
   const list = catalog.deals.map(prepareDeal);
   const bankIds = new Set<number>();
   for (const p of list) for (const id of p.banks) bankIds.add(id);
-  preparedCache = { compiledAt: catalog.compiledAt, list, offers: list.length, banks: bankIds.size };
-  return preparedCache;
+  const prepared = { compiledAt: catalog.compiledAt, list, offers: list.length, banks: bankIds.size };
+  preparedCache.set(cityId, prepared);
+  return prepared;
 }
 
 async function getBanks(): Promise<DiscountBank[]> {
@@ -96,6 +99,8 @@ async function getSavedCards(userId: string): Promise<SavedCard[]> {
 }
 
 export interface LoadDiscountsOptions {
+  /** Only deals at places in this city (lib/cities). */
+  cityId: number;
   userId: string | null;
   /** Page of the tier being paged (`view.tier`, or `pageTier`). */
   page?: number;
@@ -105,10 +110,10 @@ export interface LoadDiscountsOptions {
 
 async function computeInput(
   view: DiscountView,
-  { userId, page = 1, pageTier = null }: LoadDiscountsOptions,
+  { cityId, userId, page = 1, pageTier = null }: LoadDiscountsOptions,
 ): Promise<ComputeDiscountsInput> {
   const [prepared, banks, bankCards, savedCards] = await Promise.all([
-    getPrepared(),
+    getPrepared(cityId),
     getBanks(),
     view.filters.bank ? getBankCards() : Promise.resolve([] as BankCard[]),
     userId ? getSavedCards(userId) : Promise.resolve([] as SavedCard[]),
@@ -143,8 +148,8 @@ export async function loadDiscountDetail(
 }
 
 /** Every bank with its logo, for the page's logos and the add-card picker. */
-export async function loadDiscountBanks(): Promise<DiscountBank[]> {
-  const [prepared, banks] = await Promise.all([getPrepared(), getBanks()]);
+export async function loadDiscountBanks(cityId: number): Promise<DiscountBank[]> {
+  const [prepared, banks] = await Promise.all([getPrepared(cityId), getBanks()]);
   const withDeals = new Set<number>();
   for (const p of prepared.list) for (const id of p.banks) withDeals.add(id);
   return banks.filter((b) => withDeals.has(b.id));

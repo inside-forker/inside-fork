@@ -5,17 +5,20 @@ import { query } from "@/lib/db";
 import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
 import { SISTER_BANK_MAP, normalizeCardName } from "@/lib/mobile/deals-feed";
+import { resolveMobileCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 export const dynamic = "force-dynamic";
 
-let cachedBanks: Array<{
+type BankRow = {
   value: string;
   label: string;
   code: string | null;
   logoUrl: string | null;
   dealCount: number;
-}> | null = null;
-let cachedAt = 0;
+};
+/** Per city id: deal counts are for one city. */
+const bankCache = new Map<number, { at: number; banks: BankRow[] }>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 /**
@@ -25,9 +28,11 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
-  if (cachedBanks && Date.now() - cachedAt < CACHE_TTL_MS) {
-    return ok(cachedBanks, undefined, {
+  const cached = bankCache.get(city.id);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+    return ok(cached.banks, undefined, {
       headers: {
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
       },
@@ -47,6 +52,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
           INNER JOIN listings l ON l.id = d.listing_id
           WHERE d.is_active = true
             AND l.status = 'published'
+            AND ${citySql("l", city.id)}
             AND (d.start_date IS NULL OR d.start_date <= NOW())
             AND (d.end_date IS NULL OR d.end_date >= NOW())
         `),
@@ -134,8 +140,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
       dealCount: countsByBank[Number(b.id)] || 0,
     }));
 
-    cachedBanks = banks;
-    cachedAt = Date.now();
+    bankCache.set(city.id, { at: Date.now(), banks });
 
     return ok(banks, undefined, {
       headers: {

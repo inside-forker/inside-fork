@@ -11,6 +11,8 @@ import {
 } from "@/lib/mobile/pagination";
 import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { ok } from "@/lib/mobile/response";
+import { resolveMobileCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,7 @@ function toEventCardRow(row: RecentlyAnnouncedEventRow): EventCardRow {
  */
 export const GET = mobileRoute(async (request: NextRequest) => {
   await enforceMobileRateLimit(request);
+  const city = await resolveMobileCity(request);
 
   const { searchParams } = new URL(request.url);
   const { page, limit, offset } = parsePagination(searchParams, {
@@ -64,6 +67,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
                 to_json(created_at) #>> '{}' AS announced_at
          FROM events_with_details
          WHERE event_status = 'published'
+           AND ${citySql(null, city.id)}
            AND end_time >= NOW()
            AND created_at >= NOW() - $1::interval
          ORDER BY created_at DESC NULLS LAST, event_id DESC
@@ -74,6 +78,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
         `SELECT COUNT(*)::integer AS total
          FROM events_with_details
          WHERE event_status = 'published'
+           AND ${citySql(null, city.id)}
            AND end_time >= NOW()
            AND created_at >= NOW() - $1::interval`,
         [RECENT_ANNOUNCEMENT_WINDOW],

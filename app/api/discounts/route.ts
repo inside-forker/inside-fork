@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { loadDiscountDetail, loadDiscounts } from "@/lib/discounts/catalog";
 import { parseDiscountView, type DiscountTier } from "@/lib/discounts/types";
+import { resolveWebApiCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getSession(request);
     const userId = session?.userId ?? null;
+    const { id: cityId } = await resolveWebApiCity(request);
     if (detail) {
-      const item = await loadDiscountDetail(view, detail, { userId });
+      const item = await loadDiscountDetail(view, detail, { cityId, userId });
       if (!item) return NextResponse.json({ error: "not_found" }, { status: 404, headers });
       return NextResponse.json({ item }, { headers });
     }
-    const data = await loadDiscounts(view, { userId, page, pageTier: more });
+    const data = await loadDiscounts(view, { cityId, userId, page, pageTier: more });
     return NextResponse.json(data, { headers });
   } catch (error) {
     console.error("[discounts] load failed:", error instanceof Error ? error.message : error);

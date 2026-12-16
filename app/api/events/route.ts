@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { resolveWebApiCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 // Ensure this API route always returns fresh data
 export const dynamic = "force-dynamic";
@@ -58,6 +60,7 @@ export async function GET(request: NextRequest) {
 
     params.push(new Date().toISOString());
     whereClauses.push(`end_time >= $${params.length}`);
+    whereClauses.push(citySql(null, (await resolveWebApiCity(request)).id));
 
     if (featured) {
       whereClauses.push(`is_featured = true`);

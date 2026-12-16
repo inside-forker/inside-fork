@@ -1,12 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { query } from "@/lib/db";
+import { resolveWebApiCity } from "@/lib/cities";
+import { citySql } from "@/lib/cities/sql";
 
 // Public, read-only data for the header's PremiumDiscoveryPanel: parent
 // categories with their sub-categories, total content counts, and a small
 // set of "trending" listings. Was previously fetched directly from the
 // browser via the Supabase client.
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const { id: cityId } = await resolveWebApiCity(request);
     const [parentsResult, listingsCountResult, postsCountResult, eventsCountResult, trendingResult] =
       await Promise.all([
         query(
@@ -14,17 +17,17 @@ export async function GET() {
            WHERE parent_id IS NULL AND is_enabled = true
            ORDER BY name ASC`,
         ),
-        query(`SELECT COUNT(*)::integer AS count FROM listings`),
+        query(`SELECT COUNT(*)::integer AS count FROM listings WHERE ${citySql(null, cityId)}`),
         query(`SELECT COUNT(*)::integer AS count FROM posts`),
         query(
           `SELECT COUNT(*)::integer AS count FROM events
-           WHERE status = 'published' AND end_time >= $1`,
+           WHERE status = 'published' AND end_time >= $1 AND ${citySql(null, cityId)}`,
           [new Date().toISOString()],
         ),
         query(
           `SELECT id, name, slug, address, category_name, avg_rating, review_count
            FROM listings_with_details
-           WHERE status = 'published'
+           WHERE status = 'published' AND ${citySql(null, cityId)}
            ORDER BY created_at DESC
            LIMIT 6`,
         ),
@@ -48,10 +51,12 @@ export async function GET() {
                  SELECT 1 FROM listing_categories lc WHERE lc.listing_id = l.id AND lc.category_id = c.id
                ))
                AND l.status = 'published'
+               AND ${citySql("l", cityId)}
              )
              OR EXISTS (
                SELECT 1 FROM events e
                WHERE e.category_id = c.id AND e.status = 'published' AND e.end_time >= NOW()
+                 AND ${citySql("e", cityId)}
              )
            )
          ORDER BY c.name ASC`,
