@@ -5,6 +5,7 @@
  * index, so switching filters costs no extra queries.
  */
 import { unstable_cache } from "next/cache";
+import type { City } from "@/lib/cities";
 import { query } from "@/lib/db";
 import { getClosingTimes, getOpenListingIds } from "@/lib/listings/open-status";
 import { sanitizeSearchTerm } from "@/lib/utils/search-sanitization";
@@ -108,7 +109,7 @@ export function rank<T extends { name: string }>(rows: T[]): T[] {
 }
 
 const loadPlanIndex = unstable_cache(
-  async (plan: string, nightDow: number): Promise<IndexedPlace[]> => {
+  async (plan: string, nightDow: number, cityId: number): Promise<IndexedPlace[]> => {
     const match = PLAN_MATCH[plan];
     if (!match) return [];
     const { rows } = await query(
@@ -132,6 +133,7 @@ const loadPlanIndex = unstable_cache(
          LEFT JOIN in_scope ON in_scope.listing_id = l.id
         WHERE l.status = 'published'
           AND l.slug IS NOT NULL
+          AND l.city_id = $5
           AND (
             in_scope.listing_id IS NOT NULL
             OR EXISTS (
@@ -142,7 +144,7 @@ const loadPlanIndex = unstable_cache(
           AND ($4::boolean = false OR late.late IS NOT NULL)
         ORDER BY (img.url IS NULL), (in_scope.listing_id IS NULL), COALESCE(offers.n, 0) DESC, l.review_count DESC NULLS LAST,
                  l.avg_rating DESC NULLS LAST, l.id ASC`,
-      [match.categories, match.tags, nightDow, Boolean(match.late)],
+      [match.categories, match.tags, nightDow, Boolean(match.late), cityId],
     );
     return rank(
       rows.map((r) => ({
@@ -218,11 +220,11 @@ export function areaMenu(places: IndexedPlace[]): MenuOption[] {
   return PLACE_AREAS.filter((a) => counts.has(a.key)).map((a) => ({ value: a.key, label: a.label, count: counts.get(a.key) ?? 0 }));
 }
 
-async function readyLists(nightDow: number, openNow: Set<number>): Promise<ReadyList[]> {
+async function readyLists(nightDow: number, openNow: Set<number>, cityId: number): Promise<ReadyList[]> {
   const lists = await Promise.all(
     READY_LISTS.map(async (def) => {
       const view = readyListView(def);
-      const index = await loadPlanIndex(view.plan, nightDow);
+      const index = await loadPlanIndex(view.plan, nightDow, cityId);
       const matches = applyAll(index, filtersFor(view, openNow));
       return {
         title: def.title,
@@ -239,7 +241,7 @@ async function readyLists(nightDow: number, openNow: Set<number>): Promise<Ready
 const SEARCH_CAP = 600;
 
 /** Name search across every place, best name matches first. */
-async function searchIndex(search: string): Promise<IndexedPlace[]> {
+async function searchIndex(search: string, cityId: number): Promise<IndexedPlace[]> {
   const term = sanitizeSearchTerm(search);
   if (!term) return [];
   const { rows } = await query(
@@ -251,11 +253,12 @@ async function searchIndex(search: string): Promise<IndexedPlace[]> {
        LEFT JOIN offers ON offers.listing_id = l.id
       WHERE l.status = 'published'
         AND l.slug IS NOT NULL
+        AND l.city_id = $3
         AND (l.name ILIKE $1 OR l.description ILIKE $1 OR l.address ILIKE $1)
       ORDER BY (l.name ILIKE $2) DESC, (l.name ILIKE $1) DESC, (img.url IS NULL),
                l.review_count DESC NULLS LAST, l.id ASC
       LIMIT ${SEARCH_CAP}`,
-    [`%${term}%`, `${term}%`],
+    [`%${term}%`, `${term}%`, cityId],
   );
   return rows.map((r) => ({
     id: Number(r.id),
@@ -269,13 +272,13 @@ async function searchIndex(search: string): Promise<IndexedPlace[]> {
   }));
 }
 
-export async function loadPlaces(view: PlacesView, page = 1): Promise<PlacesResult> {
+export async function loadPlaces(view: PlacesView, city: City, page = 1): Promise<PlacesResult> {
   const nightDow = karachiNightDow();
   const openNow = new Set(await getOpenListingIds("now"));
   const searching = Boolean(view.search);
   const [lists, index] = await Promise.all([
-    readyLists(nightDow, openNow),
-    searching ? searchIndex(view.search) : loadPlanIndex(view.plan, nightDow),
+    readyLists(nightDow, openNow, city.id),
+    searching ? searchIndex(view.search, city.id) : loadPlanIndex(view.plan, nightDow, city.id),
   ]);
 
   // "Till 2 am" belongs to the late-night plan, not to a name search.

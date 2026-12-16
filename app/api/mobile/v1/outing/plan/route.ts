@@ -6,6 +6,7 @@ import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
 import { buildAlgorithmOutingPlan } from "@/lib/outing/algorithm-plan";
 import { buildAiOutingPlan } from "@/lib/outing/ai-plan";
+import { resolveMobileCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,11 @@ export const POST = mobileRoute(async (request: NextRequest) => {
     );
   }
 
+  const city = await resolveMobileCity(request);
   const plan =
     parsed.data.mode === "ai"
-      ? await buildAiOutingPlan(prompt)
-      : await buildAlgorithmOutingPlan(prompt);
+      ? await buildAiOutingPlan(prompt, city.id)
+      : await buildAlgorithmOutingPlan(prompt, city.id);
 
   return ok(plan);
 });

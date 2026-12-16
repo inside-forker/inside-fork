@@ -100,13 +100,14 @@ export async function resolveMobileCity(request: Request): Promise<City> {
  * The city the website shows. Pinned to Karachi until the web gets a city
  * picker (#319): then this reads the `/[city]` URL prefix.
  *
- * Outside production only, an `X-City-Slug` request header picks the city, so
- * the city snapshot script can prove the web pages filter. Production never
- * reads headers here, so ISR pages stay static. Call this outside
- * `unstable_cache` and pass the city in (it becomes part of the cache key).
+ * In local dev only, an `X-City-Slug` request header picks the city, so the
+ * city snapshot script can prove the web pages filter. Production builds never
+ * read headers here (not even with ALLOW_INACTIVE_CITIES), so ISR pages stay
+ * static. Call this outside `unstable_cache` and pass the city in (it becomes
+ * part of the cache key).
  */
 export async function getWebCity(): Promise<City> {
-  if (allowInactiveCities()) {
+  if (process.env.NODE_ENV === "development") {
     try {
       const slug = (await headers()).get(CITY_HEADER);
       if (slug) return pickCity(await getCities(), { header: slug }, true);

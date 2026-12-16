@@ -288,8 +288,9 @@ function applyDiversityCap(
  */
 export async function buildAiOutingPlan(
   prompt: string,
+  cityId: number,
 ): Promise<OutingPlanResponse> {
-  const { ctx, candidates, byRole } = await buildCandidatePool(prompt);
+  const { ctx, candidates, byRole } = await buildCandidatePool(prompt, cityId);
   const intent = ctx.intent;
 
   if (candidates.length === 0) {
@@ -466,7 +467,7 @@ export async function buildAiOutingPlan(
     if (intent.excludeFood && /dinner|eat|sweet|meal|cafe/.test(slot.role)) {
       continue;
     }
-    const listing = await pickForSlot(slot, ctx.area, used, intent);
+    const listing = await pickForSlot(slot, ctx.area, used, cityId, intent);
     if (!listing || isGymLikeListing(listing)) {
       const fromPool = (byRole.get(slot.role) ?? []).find(
         (l) => !used.has(l.id) && !isGymLikeListing(l),

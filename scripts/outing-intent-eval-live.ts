@@ -25,7 +25,7 @@ async function main() {
     failures = failures.concat(assertIntentMatchesFixture(fixture, intent));
 
     try {
-      const plan = await buildAlgorithmOutingPlan(fixture.prompt);
+      const plan = await buildAlgorithmOutingPlan(fixture.prompt, 1 /* Karachi */);
       failures = failures.concat(
         assertPlanMatchesFixture(fixture, intent, plan.stops, {
           budgetNote: plan.budgetNote,

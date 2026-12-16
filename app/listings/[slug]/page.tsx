@@ -15,6 +15,7 @@ import { query } from "@/lib/db";
 import { getSessionFromCookies } from "@/lib/auth/session";
 import { CategoryBrowser } from "@/components/listings/category/CategoryBrowser";
 import { loadCategoryPage, resolveCategorySlug } from "@/lib/listings/category-guide";
+import { getWebCity } from "@/lib/cities";
 import { isCategoryLegacyQuery, parseCategoryView } from "@/lib/listings/category-page";
 
 interface CategoryListingsPageProps {
@@ -46,13 +47,14 @@ export default async function CategoryListingsPage({
 }: CategoryListingsPageProps) {
   const { slug } = await params;
   const resolvedSearchParams = await searchParams;
+  const city = await getWebCity();
 
   // The top categories (and their subcategories) get the type guide
   // (INSID-287); URLs with the old grid's filters keep the old grid.
   if (!isCategoryLegacyQuery(resolvedSearchParams)) {
     const resolved = await resolveCategorySlug(slug);
     if (resolved) {
-      const data = await loadCategoryPage(resolved.root, parseCategoryView(resolvedSearchParams, resolved.type));
+      const data = await loadCategoryPage(resolved.root, parseCategoryView(resolvedSearchParams, resolved.type), city);
       if (data) return <CategoryBrowser initialData={data} />;
     }
   }
@@ -107,6 +109,7 @@ export default async function CategoryListingsPage({
   const INITIAL_PAGE_SIZE = 12;
 
   const mainResult = await queryPaginatedListings({
+    cityId: city.id,
     page: 1,
     limit: INITIAL_PAGE_SIZE,
     categorySlug: categorySlugForQuery,
@@ -132,9 +135,9 @@ export default async function CategoryListingsPage({
     const categoryIdsForFilter = await resolveCategoryIdScope(category.id);
     const { rows: featuredRows } = await query(
       `SELECT * FROM listings_with_details
-       WHERE status = 'published' AND is_featured = true AND ${listingCategoriesExistsClause("listings_with_details.id", 1)}
+       WHERE status = 'published' AND is_featured = true AND city_id = $2 AND ${listingCategoriesExistsClause("listings_with_details.id", 1)}
        ORDER BY avg_rating DESC LIMIT 20`,
-      [categoryIdsForFilter]
+      [categoryIdsForFilter, city.id]
     );
     const normalizedFeaturedRows = featuredRows.map((row) => ({
       ...row,

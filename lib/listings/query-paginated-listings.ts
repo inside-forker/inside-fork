@@ -12,6 +12,8 @@ import {
 import { getOpenListingIds } from "@/lib/listings/open-status";
 
 export type QueryListingsFilters = {
+  /** Only listings in this city (lib/cities). Required so no list forgets it. */
+  cityId: number;
   page?: number;
   limit?: number;
   categorySlug?: string | null;
@@ -117,8 +119,8 @@ export async function queryPaginatedListings(filters: QueryListingsFilters) {
   const offset = (page - 1) * limit;
   const sort = filters.sort || "featured";
 
-  const whereClauses: string[] = ["status = 'published'"];
-  const queryParams: unknown[] = [];
+  const queryParams: unknown[] = [filters.cityId];
+  const whereClauses: string[] = ["status = 'published'", "city_id = $1"];
 
   if (filters.excludeFeatured) {
     whereClauses.push("is_featured = false");

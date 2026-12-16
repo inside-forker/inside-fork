@@ -259,6 +259,7 @@ function budgetNoteFor(
 
 async function fetchPoolForIntent(
   intent: OutingIntent,
+  cityId: number,
   perSlug = 12,
 ): Promise<OutingListingCard[]> {
   const byId = new Map<number, OutingListingCard>();
@@ -270,6 +271,7 @@ async function fetchPoolForIntent(
   for (const slug of intent.categorySlugs) {
     // Category-only
     const byCat = await fetchListingCards({
+      cityId,
       categorySlug: slug,
       search: intent.area,
       limit: perSlug,
@@ -280,6 +282,7 @@ async function fetchPoolForIntent(
     // Keyword search within category (bowling etc.)
     for (const term of intent.activityKeywords.slice(0, 2)) {
       const byKw = await fetchListingCards({
+        cityId,
         categorySlug: slug,
         search: term,
         limit: perSlug,
@@ -294,6 +297,7 @@ async function fetchPoolForIntent(
   if (intent.activityKeywords.length) {
     for (const term of intent.activityKeywords.slice(0, 2)) {
       const broad = await fetchListingCards({
+        cityId,
         search: term,
         limit: 15,
       });
@@ -306,6 +310,7 @@ async function fetchPoolForIntent(
   // Area-only fallback if still empty
   if (byId.size === 0 && searchTerms.length) {
     const loose = await fetchListingCards({
+      cityId,
       search: searchTerms[0],
       limit: 15,
     });
@@ -324,11 +329,13 @@ export async function pickForSlot(
   slot: OutingSlot,
   area: string | null,
   used: Set<number>,
+  cityId: number,
   intent?: OutingIntent,
 ): Promise<OutingListingCard | null> {
   const slugs = [slot.categorySlug, ...(slot.fallbackSlugs ?? [])];
   for (const slug of slugs) {
     const listings = await fetchListingCards({
+      cityId,
       categorySlug: slug,
       search: area,
       limit: 12,
@@ -420,8 +427,9 @@ function selectPlaces(
 async function buildPlacesPlan(
   intent: OutingIntent,
   planMode: "algorithm" | "ai",
+  cityId: number,
 ): Promise<OutingPlanResponse> {
-  const raw = await fetchPoolForIntent(intent);
+  const raw = await fetchPoolForIntent(intent, cityId);
   let filtered = filterCandidates(raw, intent);
 
   // Prefer keyword hits first for activities — never pad with unrelated places
@@ -466,6 +474,7 @@ async function buildArcPlan(
   intent: OutingIntent,
   ctx: MatchedPlanContext,
   planMode: "algorithm" | "ai",
+  cityId: number,
 ): Promise<OutingPlanResponse> {
   const stops: OutingPlanStopDTO[] = [];
   const used = new Set<number>();
@@ -481,7 +490,7 @@ async function buildArcPlan(
     if (!allowManyFood && !canAddBucket(counts, slotBucket)) {
       continue;
     }
-    const listing = await pickForSlot(slot, ctx.area, used, intent);
+    const listing = await pickForSlot(slot, ctx.area, used, cityId, intent);
     if (!listing) continue;
     const bucket = listingBucket(listing);
     if (!allowManyFood && !canAddBucket(counts, bucket)) {
@@ -501,6 +510,7 @@ async function buildArcPlan(
     const canPadMeal = allowManyFood || canAddBucket(counts, "meal");
     if (canPadMeal) {
       const extra = await fetchListingCards({
+        cityId,
         categorySlug: "restaurants-cafes",
         search: ctx.area,
         limit: 12,
@@ -529,7 +539,7 @@ async function buildArcPlan(
             "gaming-lounges-arcades",
             "parks-outdoor-spaces",
           ],
-    });
+    }, cityId);
     for (const listing of filterCandidates(extra, intent).sort(
       (a, b) => scoreListing(b, intent) - scoreListing(a, intent),
     )) {
@@ -570,14 +580,15 @@ async function buildArcPlan(
  */
 export async function buildAlgorithmOutingPlan(
   prompt: string,
+  cityId: number,
 ): Promise<OutingPlanResponse> {
   const ctx = resolvePlanContext(prompt);
   const { intent } = ctx;
 
   if (intent.mode === "places") {
-    return buildPlacesPlan(intent, "algorithm");
+    return buildPlacesPlan(intent, "algorithm", cityId);
   }
-  return buildArcPlan(intent, ctx, "algorithm");
+  return buildArcPlan(intent, ctx, "algorithm", cityId);
 }
 
 /**
@@ -585,6 +596,7 @@ export async function buildAlgorithmOutingPlan(
  */
 export async function buildCandidatePool(
   prompt: string,
+  cityId: number,
   perSlot = 9,
 ): Promise<{
   ctx: MatchedPlanContext;
@@ -597,7 +609,7 @@ export async function buildCandidatePool(
   const byRole = new Map<string, OutingListingCard[]>();
 
   if (intent.mode === "places") {
-    const pool = filterCandidates(await fetchPoolForIntent(intent, perSlot), intent);
+    const pool = filterCandidates(await fetchPoolForIntent(intent, cityId, perSlot), intent);
     pool.sort((a, b) => scoreListing(b, intent) - scoreListing(a, intent));
     for (const l of pool) byId.set(l.id, l);
     byRole.set("place", pool.slice(0, perSlot * 2));
@@ -615,6 +627,7 @@ export async function buildCandidatePool(
       for (const slug of slugs) {
         if (roleList.length >= perSlot) break;
         const listings = await fetchListingCards({
+          cityId,
           categorySlug: slug,
           search: ctx.area,
           limit: perSlot,
@@ -634,6 +647,7 @@ export async function buildCandidatePool(
     // Soft floor only when food allowed
     if (byId.size < 8 && !intent.excludeFood) {
       const extra = await fetchListingCards({
+        cityId,
         categorySlug: "restaurants-cafes",
         search: ctx.area,
         limit: 12,

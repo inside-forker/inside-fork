@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPlaces } from "@/lib/listings/guide";
+import { resolveWebApiCity } from "@/lib/cities";
 import { defaultPlanSlug, parsePlacesView } from "@/lib/listings/plans";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const view = parsePlacesView(params, defaultPlanSlug());
   const page = /^\d+$/.test(params.page ?? "") ? Math.min(Math.max(Number(params.page), 1), 100) : 1;
   try {
-    const data = await loadPlaces(view, page);
+    const data = await loadPlaces(view, await resolveWebApiCity(request), page);
     return NextResponse.json(data, {
       headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
     });

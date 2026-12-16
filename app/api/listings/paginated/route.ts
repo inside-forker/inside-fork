@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryPaginatedListings } from "@/lib/listings/query-paginated-listings";
+import { resolveWebApiCity } from "@/lib/cities";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,7 +17,9 @@ export async function GET(request: NextRequest) {
     const lat = parseFloat(searchParams.get("lat") || "");
     const lng = parseFloat(searchParams.get("lng") || "");
 
+    const city = await resolveWebApiCity(request);
     const result = await queryPaginatedListings({
+      cityId: city.id,
       page,
       limit,
       categorySlug,

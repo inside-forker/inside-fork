@@ -11,6 +11,7 @@ import {
 import { PlacesBrowser } from "@/components/listings/guide/PlacesBrowser";
 import { getWebAd } from "@/lib/ads/web";
 import { loadPlaces } from "@/lib/listings/guide";
+import { getWebCity } from "@/lib/cities";
 import {
   defaultPlanSlug,
   isLegacyQuery,
@@ -66,7 +67,8 @@ export default async function ListingsPage({
 
   const view = parsePlacesView(resolvedSearchParams, defaultPlanSlug());
   try {
-    const [data, ad] = await Promise.all([loadPlaces(view), getWebAd("web_listings")]);
+    const city = await getWebCity();
+    const [data, ad] = await Promise.all([loadPlaces(view, city), getWebAd("web_listings")]);
     return <PlacesBrowser initialData={data} ad={ad} />;
   } catch (error) {
     console.error("[listings guide] page load failed:", error instanceof Error ? error.message : error);
@@ -119,7 +121,9 @@ async function LegacyListings({
     ? parseFloat(resolvedSearchParams.lng)
     : undefined;
 
+  const city = await getWebCity();
   const mainResult = await queryPaginatedListings({
+    cityId: city.id,
     page: 1,
     limit: GRID_PAGE_SIZE,
     categorySlug: categorySlugForQuery,
@@ -141,10 +145,10 @@ async function LegacyListings({
   if (showFeaturedCarousel) {
     const { rows: featuredRows } = await query(
       `SELECT * FROM listings_with_details
-       WHERE status = 'published' AND is_featured = true
+       WHERE status = 'published' AND is_featured = true AND city_id = $2
        ORDER BY display_order DESC NULLS LAST, created_at DESC, id DESC
        LIMIT $1`,
-      [FEATURED_CAROUSEL_LIMIT],
+      [FEATURED_CAROUSEL_LIMIT, city.id],
     );
     const normalizedFeaturedRows = featuredRows.map((row) => ({
       ...row,

@@ -21,12 +21,15 @@ export type OutingListingCard = ListingCardDTO & {
  * Uses the same listings_with_details path as the web browse query.
  */
 export async function fetchListingCards(opts: {
+  /** Only places in this city (lib/cities). */
+  cityId: number;
   categorySlug?: string | null;
   search?: string | null;
   limit?: number;
 }): Promise<OutingListingCard[]> {
   const limit = Math.min(30, Math.max(1, opts.limit ?? 10));
   const { listings } = await queryPaginatedListings({
+    cityId: opts.cityId,
     page: 1,
     limit,
     categorySlug: opts.categorySlug ?? null,

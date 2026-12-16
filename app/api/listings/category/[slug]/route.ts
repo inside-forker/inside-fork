@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadCategoryPage, resolveCategorySlug } from "@/lib/listings/category-guide";
 import { parseCategoryView } from "@/lib/listings/category-page";
+import { resolveWebApiCity } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const resolved = await resolveCategorySlug(slug);
     if (!resolved) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    const data = await loadCategoryPage(resolved.root, parseCategoryView(query, resolved.type), page);
+    const city = await resolveWebApiCity(request);
+    const data = await loadCategoryPage(resolved.root, parseCategoryView(query, resolved.type), city, page);
     if (!data) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(data, {
       headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },

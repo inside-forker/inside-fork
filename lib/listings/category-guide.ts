@@ -5,6 +5,7 @@
  * ready-made lists are worked out per request from that index.
  */
 import { unstable_cache } from "next/cache";
+import type { City } from "@/lib/cities";
 import { query } from "@/lib/db";
 import { getOpenListingIds } from "@/lib/listings/open-status";
 import {
@@ -69,7 +70,7 @@ export const resolveCategorySlug = unstable_cache(
 );
 
 const loadCategoryIndex = unstable_cache(
-  async (root: string, nightDow: number): Promise<CategoryIndex> => {
+  async (root: string, nightDow: number, cityId: number): Promise<CategoryIndex> => {
     const [{ rows: typeRows }, { rows }] = await Promise.all([
       query(
         `SELECT c.slug, c.name FROM categories c JOIN categories p ON p.id = c.parent_id
@@ -97,10 +98,10 @@ const loadCategoryIndex = unstable_cache(
            LEFT JOIN img ON img.listing_id = l.id
            LEFT JOIN offers ON offers.listing_id = l.id
            LEFT JOIN late ON late.listing_id = l.id
-          WHERE l.status = 'published' AND l.slug IS NOT NULL
+          WHERE l.status = 'published' AND l.slug IS NOT NULL AND l.city_id = $3
           ORDER BY (img.url IS NULL), COALESCE(offers.n, 0) DESC, l.review_count DESC NULLS LAST,
                    l.avg_rating DESC NULLS LAST, l.id ASC`,
-        [root, nightDow],
+        [root, nightDow, cityId],
       ),
     ]);
     // Rows say "Gyms", not "Gyms & Fitness Centers".
@@ -168,10 +169,15 @@ function readyLists(name: string, places: CategoryPlace[]): ReadyList[] {
   return lists;
 }
 
-export async function loadCategoryPage(root: string, view: CategoryView, page = 1): Promise<CategoryPageResult | null> {
+export async function loadCategoryPage(
+  root: string,
+  view: CategoryView,
+  city: City,
+  page = 1,
+): Promise<CategoryPageResult | null> {
   const category = PLACE_CATEGORIES.find((c) => c.slug === root);
   if (!category) return null;
-  const [index, openIds] = await Promise.all([loadCategoryIndex(root, karachiNightDow()), getOpenListingIds("now")]);
+  const [index, openIds] = await Promise.all([loadCategoryIndex(root, karachiNightDow(), city.id), getOpenListingIds("now")]);
   const openNow = new Set(openIds);
   const known = index.types.some((t) => t.slug === view.type);
   const v: CategoryView = {
