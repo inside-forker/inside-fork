@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminAuthErrorStatus } from "@/lib/auth/admin";
 import { query } from "@/lib/db";
+import { andAdminCity, getAdminCity } from "@/lib/cities/admin";
 import { fetchPrimaryImagesByEventId } from "@/lib/mobile/event-images";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireAdmin(request);
+    const { profile } = await requireAdmin(request);
+    // Featured is per city: the city picked in the admin sidebar ("" = All cities).
+    const inCity = andAdminCity("e", await getAdminCity(profile.role));
 
     const { rows } = await query(
       `SELECT e.id, e.name, e.slug, e.status,
@@ -21,7 +24,7 @@ export async function GET(request: NextRequest) {
               COALESCE(e.featured_rank, 0) AS featured_rank,
               (e.end_time < NOW()) AS is_expired
        FROM events e
-       WHERE e.is_featured = true
+       WHERE e.is_featured = true${inCity}
        ORDER BY e.featured_rank DESC NULLS LAST, e.start_time ASC, e.id ASC`,
     );
 
@@ -76,7 +79,8 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    await requireAdmin(request);
+    const { profile } = await requireAdmin(request);
+    const inCity = andAdminCity("e", await getAdminCity(profile.role));
 
     let body: unknown;
     try {
@@ -100,7 +104,8 @@ export async function PUT(request: NextRequest) {
     await query("BEGIN");
     try {
       // Clear existing featured flags
-      await query("UPDATE events SET is_featured = false, featured_rank = 0 WHERE is_featured = true");
+      // Only this city's featured list is replaced; other cities keep theirs.
+      await query(`UPDATE events e SET is_featured = false, featured_rank = 0 WHERE e.is_featured = true${inCity}`);
 
       // Set new featured events with decreasing rank so top item has highest rank
       for (let i = 0; i < eventIds.length; i++) {
@@ -126,7 +131,7 @@ export async function PUT(request: NextRequest) {
               COALESCE(e.featured_rank, 0) AS featured_rank,
               (e.end_time < NOW()) AS is_expired
        FROM events e
-       WHERE e.is_featured = true
+       WHERE e.is_featured = true${inCity}
        ORDER BY e.featured_rank DESC NULLS LAST, e.start_time ASC, e.id ASC`,
     );
 

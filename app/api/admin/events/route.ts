@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { adminCityCondition, getAdminCity, NO_CITY_FOR_CREATE } from "@/lib/cities/admin";
 import { captureRouteError } from "@/lib/sentry/captureRouteError";
 
 const ROUTE = "/api/admin/events";
@@ -74,6 +75,13 @@ export async function GET(request: NextRequest) {
     // Build query for events with details
     const whereClauses: string[] = [];
     const params: unknown[] = [];
+
+    // Admin staff see the city picked in the sidebar (null = All cities).
+    // Organizers see their own events wherever they are.
+    if (!isOrganizer) {
+      const cityCond = adminCityCondition(null, await getAdminCity(profile.role));
+      if (cityCond) whereClauses.push(cityCond);
+    }
 
     if (isOrganizer) {
       params.push(session.userId);
@@ -241,6 +249,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A new event belongs to the city picked in the admin sidebar.
+    const city = await getAdminCity(profile.role);
+    if (!city) {
+      return NextResponse.json({ success: false, error: NO_CITY_FOR_CREATE }, { status: 400 });
+    }
+
     let baseSlug = name
       .toLowerCase()
       .trim()
@@ -277,8 +291,8 @@ export async function POST(request: NextRequest) {
            scanning_mode, total_gates, layout_image_url, parchi_enabled,
            parchi_discount_percent,
            payment_processing_fee_percentage, payment_processing_fee_fixed,
-           platform_fee_percentage, platform_fee_fixed
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
+           platform_fee_percentage, platform_fee_fixed, city_id
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
          RETURNING id, organizer_id, name, slug, description,
            to_json(start_time) #>> '{}' AS start_time,
            to_json(end_time) #>> '{}' AS end_time,
@@ -326,6 +340,7 @@ export async function POST(request: NextRequest) {
           parseFee(payment_processing_fee_fixed),
           parseFee(platform_fee_percentage),
           parseFee(platform_fee_fixed),
+          city.id,
         ]
       );
       const row = rows[0];

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, pool } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { citySql } from "@/lib/cities";
+import { getAdminCity } from "@/lib/cities/admin";
 import {
   copyFile,
   deleteFile,
@@ -43,7 +45,7 @@ async function requireAdminRole(userId: string) {
   if (!ADMIN_ROLES.includes(profile.role)) {
     return { error: "Admin access required", status: 403 } as const;
   }
-  return { ok: true } as const;
+  return { ok: true, role: profile.role as string } as const;
 }
 
 // =============================================================================
@@ -77,6 +79,14 @@ export async function GET(request: NextRequest) {
     // Build query for change requests with details
     const whereClauses: string[] = [];
     const params: unknown[] = [];
+
+    // The city picked in the admin sidebar (null = All cities). A request for
+    // an event that doesn't exist yet has no city, so it shows in every city.
+    const adminCity = await getAdminCity(access.role);
+    const cityCond = adminCity
+      ? `(event_id IS NULL OR EXISTS (SELECT 1 FROM events ce WHERE ce.id = event_id AND ${citySql("ce", adminCity.id)}))`
+      : "TRUE";
+    whereClauses.push(cityCond);
 
     if (status && status !== "all") {
       params.push(status);
@@ -120,13 +130,13 @@ export async function GET(request: NextRequest) {
     // Get stats counts
     const [pendingResult, approvedResult, rejectedResult] = await Promise.all([
       query(
-        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'pending'`
+        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'pending' AND ${cityCond}`
       ),
       query(
-        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'approved'`
+        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'approved' AND ${cityCond}`
       ),
       query(
-        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'rejected'`
+        `SELECT COUNT(*) FROM event_change_requests WHERE status = 'rejected' AND ${cityCond}`
       ),
     ]);
 

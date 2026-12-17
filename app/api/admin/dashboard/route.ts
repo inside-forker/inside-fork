@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { getSessionFromCookies } from "@/lib/auth/session";
+import { adminCityScopes, getAdminCity } from "@/lib/cities/admin";
 
 const countQuery = async (sql: string, params: unknown[] = []): Promise<number> => {
   const { rows } = await query(sql, params);
@@ -41,6 +42,9 @@ export async function GET() {
       );
     }
 
+    // Numbers for the city picked in the admin sidebar (users stay national).
+    const scope = adminCityScopes(await getAdminCity(profile.role));
+
     const thirtyDaysAgoIso = new Date(
       Date.now() - 30 * 24 * 60 * 60 * 1000
     ).toISOString();
@@ -80,40 +84,40 @@ export async function GET() {
       ),
 
       // Total events
-      countQuery(`SELECT COUNT(*) FROM public.events`),
+      countQuery(`SELECT COUNT(*) FROM public.events WHERE ${scope.events}`),
 
       // Published events
       countQuery(
-        `SELECT COUNT(*) FROM public.events WHERE status = 'published'`
+        `SELECT COUNT(*) FROM public.events WHERE status = 'published' AND ${scope.events}`
       ),
 
       // Total listings
-      countQuery(`SELECT COUNT(*) FROM public.listings`),
+      countQuery(`SELECT COUNT(*) FROM public.listings WHERE ${scope.listings}`),
 
       // Active listings
       countQuery(
-        `SELECT COUNT(*) FROM public.listings WHERE status = 'published'`
+        `SELECT COUNT(*) FROM public.listings WHERE status = 'published' AND ${scope.listings}`
       ),
 
       // Total reviews
-      countQuery(`SELECT COUNT(*) FROM public.reviews`),
+      countQuery(`SELECT COUNT(*) FROM public.reviews WHERE ${scope.reviews}`),
 
       // Pending reviews (assuming 0 rating means pending)
-      countQuery(`SELECT COUNT(*) FROM public.reviews WHERE rating = 0`),
+      countQuery(`SELECT COUNT(*) FROM public.reviews WHERE rating = 0 AND ${scope.reviews}`),
 
       // Comment statistics
-      countQuery(`SELECT COUNT(*) FROM public.review_comments`),
+      countQuery(`SELECT COUNT(*) FROM public.review_comments WHERE ${scope.reviewComments}`),
       countQuery(
-        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'pending'`
+        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'pending' AND ${scope.reviewComments}`
       ),
       countQuery(
-        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'approved'`
+        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'approved' AND ${scope.reviewComments}`
       ),
       countQuery(
-        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'rejected'`
+        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'rejected' AND ${scope.reviewComments}`
       ),
       countQuery(
-        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'flagged'`
+        `SELECT COUNT(*) FROM public.review_comments WHERE status = 'flagged' AND ${scope.reviewComments}`
       ),
 
       // Growth metrics - this month
@@ -122,11 +126,11 @@ export async function GET() {
         [thirtyDaysAgoIso]
       ),
       countQuery(
-        `SELECT COUNT(*) FROM public.events WHERE created_at >= $1`,
+        `SELECT COUNT(*) FROM public.events WHERE created_at >= $1 AND ${scope.events}`,
         [thirtyDaysAgoIso]
       ),
       countQuery(
-        `SELECT COUNT(*) FROM public.listings WHERE created_at >= $1`,
+        `SELECT COUNT(*) FROM public.listings WHERE created_at >= $1 AND ${scope.listings}`,
         [thirtyDaysAgoIso]
       ),
 
@@ -135,11 +139,11 @@ export async function GET() {
         `SELECT COUNT(*) FROM public.profiles WHERE created_at >= $1`,
         [sevenDaysAgoIso]
       ),
-      countQuery(`SELECT COUNT(*) FROM public.events WHERE created_at >= $1`, [
+      countQuery(`SELECT COUNT(*) FROM public.events WHERE created_at >= $1 AND ${scope.events}`, [
         sevenDaysAgoIso,
       ]),
       countQuery(
-        `SELECT COUNT(*) FROM public.listings WHERE created_at >= $1`,
+        `SELECT COUNT(*) FROM public.listings WHERE created_at >= $1 AND ${scope.listings}`,
         [sevenDaysAgoIso]
       ),
     ]);
@@ -153,10 +157,12 @@ export async function GET() {
         ),
         query(
           `SELECT id, name, created_at, status FROM public.events
+           WHERE ${scope.events}
            ORDER BY created_at DESC LIMIT 5`
         ),
         query(
           `SELECT id, name, created_at, status FROM public.listings
+           WHERE ${scope.listings}
            ORDER BY created_at DESC LIMIT 5`
         ),
       ]);

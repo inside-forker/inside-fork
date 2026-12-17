@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { adminCityCondition, getAdminCity } from "@/lib/cities/admin";
 import { createNotification } from "@/lib/notifications/service";
 import { getListingCategoryIdsMap } from "@/lib/listings/sync-listing-categories";
 import type { Database } from "@/types/database";
@@ -46,11 +47,14 @@ export async function GET(request: NextRequest) {
     }
 
     const whereParams: unknown[] = [];
-    let whereSql = "";
+    // The city picked in the admin sidebar (null = All cities).
+    const cityCond = adminCityCondition(null, await getAdminCity(profile.role));
+    const conditions: string[] = cityCond ? [cityCond] : [];
     if (status && status !== "all") {
       whereParams.push(status);
-      whereSql = `WHERE status = $${whereParams.length}`;
+      conditions.push(`status = $${whereParams.length}`);
     }
+    const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
     let listings, count;
     try {
@@ -174,10 +178,10 @@ export async function GET(request: NextRequest) {
 
     const [draftResult, pendingResult, publishedResult, rejectedResult] =
       await Promise.all([
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'draft'`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'pending_approval'`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'published'`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'rejected'`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'draft' AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'pending_approval' AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'published' AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'rejected' AND ${cityCond ?? "TRUE"}`),
       ]);
 
     const totalPages = Math.ceil((count || 0) / limit);

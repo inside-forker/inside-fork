@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { adminCityCondition, adminCityScopes, getAdminCity } from "@/lib/cities/admin";
 import { getSessionFromCookies } from "@/lib/auth/session";
 
 export async function GET(request: NextRequest) {
@@ -44,6 +45,12 @@ export async function GET(request: NextRequest) {
     const conditions: string[] = [];
     const params: unknown[] = [];
     let paramIdx = 1;
+
+    // Reviews of places in the city picked in the admin sidebar (null = All cities).
+    const adminCity = await getAdminCity(profile.role);
+    const cityCond = adminCityCondition("l", adminCity);
+    if (cityCond) conditions.push(cityCond);
+    const scope = adminCityScopes(adminCity);
 
     if (search) {
       conditions.push(
@@ -101,10 +108,10 @@ export async function GET(request: NextRequest) {
 
     // Statistics
     const { rows: statsRows } = await query(
-      "SELECT rating, status FROM public.reviews"
+      `SELECT rating, status FROM public.reviews WHERE ${scope.reviews}`
     );
     const { rows: commentRows } = await query(
-      "SELECT status FROM public.review_comments"
+      `SELECT status FROM public.review_comments WHERE ${scope.reviewComments}`
     );
 
     type StatRow = { rating: number; status: string | null };

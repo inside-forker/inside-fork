@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireAdmin, getAdminAuthErrorStatus } from "@/lib/auth/admin";
+import { andAdminCity, getAdminCity } from "@/lib/cities/admin";
 
 /**
  * Admin API: List All Bookings with Complete Details
@@ -23,6 +24,12 @@ export async function GET(request: NextRequest) {
         { status: status ?? 500 }
       );
     }
+
+    // Bookings for events in the city picked in the admin sidebar ("" = All cities).
+    const adminCity = await getAdminCity(profile.role);
+    const bookingsInCity = adminCity
+      ? `WHERE b.event_id IN (SELECT ce.id FROM events ce WHERE TRUE${andAdminCity("ce", adminCity)})`
+      : "";
 
     // Fetch bookings with event info, discount and Parchi verification
     const { rows: bookings } = await query(
@@ -49,13 +56,14 @@ export async function GET(request: NextRequest) {
          ORDER BY approved_at DESC NULLS LAST, created_at DESC
          LIMIT 1
        ) pv ON true
+       ${bookingsInCity}
        ORDER BY b.created_at DESC
        LIMIT 2000`
     );
 
     // Fetch all events for the filter dropdown
     const { rows: allEvents } = await query(
-      `SELECT id, name, slug, start_time, end_time FROM events ORDER BY start_time DESC NULLS LAST, name ASC`
+      `SELECT id, name, slug, start_time, end_time FROM events WHERE TRUE${andAdminCity(null, adminCity)} ORDER BY start_time DESC NULLS LAST, name ASC`
     );
 
     // Fetch user profiles

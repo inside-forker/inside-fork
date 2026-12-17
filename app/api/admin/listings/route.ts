@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { adminCityCondition, getAdminCity, NO_CITY_FOR_CREATE } from "@/lib/cities/admin";
 import { syncListingCategories, syncListingCategoriesBulk, normalizeCategoryIds, getListingCategoryIdsMap } from "@/lib/listings/sync-listing-categories";
 import { deleteListingsBulk } from "@/lib/utils/listing-deletion";
 import { resolveCategoryIdScope } from "@/lib/listings/category-scope";
@@ -64,6 +65,10 @@ export async function GET(request: NextRequest) {
 
     const whereParams: unknown[] = [];
     const whereClauses: string[] = [];
+
+    // The city picked in the admin sidebar (null = All cities).
+    const cityCond = adminCityCondition("listings", await getAdminCity(profile.role));
+    if (cityCond) whereClauses.push(cityCond);
 
     if (search) {
       whereParams.push(`%${search}%`);
@@ -183,11 +188,11 @@ export async function GET(request: NextRequest) {
         featuredResult,
         archivedResult,
       ] = await Promise.all([
-        query(`SELECT COUNT(*) FROM listings`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'published'`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'draft'`),
-        query(`SELECT COUNT(*) FROM listings WHERE is_featured = true`),
-        query(`SELECT COUNT(*) FROM listings WHERE status = 'archived'`),
+        query(`SELECT COUNT(*) FROM listings WHERE ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'published' AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'draft' AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE is_featured = true AND ${cityCond ?? "TRUE"}`),
+        query(`SELECT COUNT(*) FROM listings WHERE status = 'archived' AND ${cityCond ?? "TRUE"}`),
       ]);
 
       stats = {
@@ -312,6 +317,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A new place belongs to the city picked in the admin sidebar.
+    const city = await getAdminCity(profile.role);
+    if (!city) {
+      return NextResponse.json({ error: NO_CITY_FOR_CREATE }, { status: 400 });
+    }
+
     // Generate unique slug from name
     const slug = await generateUniqueListingSlug(name);
 
@@ -323,10 +334,11 @@ export async function POST(request: NextRequest) {
            name, slug, description, address, phone_number, email, website,
            category_id, latitude, longitude, is_featured, status, owner_id,
            created_by, facebook_url, instagram_url, whatsapp_number,
-           youtube_url, google_maps_url, place_id, parking_information, parking_amenities
+           youtube_url, google_maps_url, place_id, parking_information, parking_amenities,
+           city_id
          ) VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-           $16, $17, $18, $19, $20, $21, $22
+           $16, $17, $18, $19, $20, $21, $22, $23
          )
          RETURNING *`,
         [
@@ -352,6 +364,7 @@ export async function POST(request: NextRequest) {
           place_id?.trim() || null,
           body.parking_information?.trim() || null,
           body.parking_amenities || null,
+          city.id,
         ],
       );
       listing = rows[0];

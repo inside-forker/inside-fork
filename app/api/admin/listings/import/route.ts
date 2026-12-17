@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { andAdminCity, getAdminCity, NO_CITY_FOR_CREATE } from "@/lib/cities/admin";
 import { parse } from "csv-parse/sync";
 
 import {
@@ -597,6 +598,11 @@ export async function POST(request: NextRequest) {
         { error: "Admin access required" },
         { status: 403 },
       );
+    }
+
+    // New places go to the city picked in the admin sidebar (INSID-308).
+    if (!(await getAdminCity(profile.role))) {
+      return NextResponse.json({ error: NO_CITY_FOR_CREATE }, { status: 400 });
     }
 
     const formData = await request.formData();
@@ -1423,8 +1429,10 @@ async function simulateImport(
 
   let existingNamesMap = new Map<string, boolean>();
   if (options.skipDuplicates && uniqueNames.length > 0) {
+    // Same name in another city is a different place (a chain's branch).
+    const inCity = andAdminCity(null, await getAdminCity("admin"));
     const { rows: existingListings } = await query(
-      `SELECT name FROM listings WHERE name = ANY($1::text[])`,
+      `SELECT name FROM listings WHERE name = ANY($1::text[])${inCity}`,
       [uniqueNames],
     );
 
@@ -1466,6 +1474,21 @@ async function simulateImport(
 }
 
 // Execute transactional import
+/**
+ * import_listing_transactionally() creates places with the default city
+ * (Karachi): move a new one to the city picked in the admin sidebar. Its deals
+ * follow through the listings → deals city trigger. The POST handler already
+ * refused All cities and checked the role.
+ */
+async function moveToAdminCity(listingId: number): Promise<void> {
+  const city = await getAdminCity("admin");
+  if (!city) return;
+  await query(
+    `UPDATE listings SET city_id = $1 WHERE id = $2 AND city_id IS DISTINCT FROM $1`,
+    [city.id, listingId],
+  );
+}
+
 async function executeTransactionalImport(
   records: string[][],
   _headers: string[],
@@ -1727,6 +1750,7 @@ async function processBatchTransactionally(
         } else {
           result.successful++;
           result.importedIds.push(rpcResult.listing_id);
+          await moveToAdminCity(rpcResult.listing_id);
         }
 
         registerPersistedListing(

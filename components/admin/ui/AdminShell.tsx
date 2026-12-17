@@ -37,7 +37,6 @@ import {
 import { NotificationBell } from "@/components/layout/notifications/NotificationBell";
 import { SecurityAlertsBadge } from "@/components/admin/SecurityAlertsBadge";
 import { useRole } from "@/lib/context/RoleContext";
-import { useCity } from "@/lib/context/city-context";
 import {
   ADMIN_NAV_GROUPS,
   adminMainNavigation,
@@ -62,9 +61,22 @@ export interface AdminShellProfile {
   active_role?: string | null;
 }
 
+/** A city in the admin city menu (live or not: the team fills a city before launch). */
+export interface AdminCityOption {
+  slug: string;
+  name: string;
+  isActive: boolean;
+}
+
 export interface AdminShellProps {
   user: { id: string; email?: string };
   profile: AdminShellProfile | null;
+  /** Every city, for the city menu (INSID-308). */
+  cities?: AdminCityOption[];
+  /** The picked city's slug, or "all" for All cities (admins only). */
+  citySlug?: string;
+  /** Whether "All cities" is offered (admins and super admins). */
+  canSeeAllCities?: boolean;
   /** Pending counts for queue links, keyed by href (e.g. "/admin/events/approvals": 3). */
   counts?: Partial<Record<string, number>>;
   children: React.ReactNode;
@@ -214,8 +226,30 @@ function SidebarNav({
   );
 }
 
-function CitySwitcher() {
-  const { activeCity, cities, setActiveCity } = useCity();
+/** Kept in step with ADMIN_CITY_COOKIE / ALL_CITIES in lib/cities/admin.ts. */
+const ADMIN_CITY_COOKIE = "admin_city";
+const ALL_CITIES = "all";
+
+/**
+ * Picks the city every admin list, count and new item is for. The server
+ * reads the cookie, so the page reloads to fetch that city's data.
+ */
+function CitySwitcher({
+  cities,
+  citySlug,
+  canSeeAll,
+}: {
+  cities: AdminCityOption[];
+  citySlug: string;
+  canSeeAll: boolean;
+}) {
+  const current = cities.find((c) => c.slug === citySlug);
+  const label = citySlug === ALL_CITIES ? "All cities" : current?.name ?? "Karachi";
+  const pick = (value: string) => {
+    if (value === citySlug) return;
+    document.cookie = `${ADMIN_CITY_COOKIE}=${encodeURIComponent(value)};max-age=${60 * 60 * 24 * 365};path=/;SameSite=Lax`;
+    window.location.reload();
+  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -225,14 +259,22 @@ function CitySwitcher() {
         >
           <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
           <span className="sr-only">City: </span>
-          {activeCity.name}
+          {label}
+          {current && !current.isActive ? <span className="text-xs text-background/50">(not live)</span> : null}
           <ChevronDown aria-hidden="true" className="ml-auto size-3.5 opacity-60" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent data-admin="" align="start" className="w-52">
+        {canSeeAll && (
+          <>
+            <DropdownMenuItem onSelect={() => pick(ALL_CITIES)}>All cities</DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {cities.map((city) => (
-          <DropdownMenuItem key={city.slug} onSelect={() => setActiveCity(city)}>
+          <DropdownMenuItem key={city.slug} onSelect={() => pick(city.slug)} className="gap-2">
             {city.name}
+            {!city.isActive && <span className="ml-auto text-xs text-muted-foreground">Not live</span>}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -311,6 +353,9 @@ function SidebarBody(props: {
   user: AdminShellProps["user"];
   profile: AdminShellProfile | null;
   activeRole: string;
+  cities: AdminCityOption[];
+  citySlug: string;
+  canSeeAllCities: boolean;
   onNavigate?: () => void;
 }) {
   return (
@@ -319,7 +364,7 @@ function SidebarBody(props: {
         <Image src="/logo-white.png" alt="Inside" width={75} height={20} priority />
         <span className="border-l border-background/15 pl-3 text-xs font-medium text-background/60">Admin</span>
       </Link>
-      <CitySwitcher />
+      <CitySwitcher cities={props.cities} citySlug={props.citySlug} canSeeAll={props.canSeeAllCities} />
       <div className="-mx-3 min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         <SidebarNav sections={props.sections} current={props.current} counts={props.counts} onNavigate={props.onNavigate} />
       </div>
@@ -400,7 +445,15 @@ function CommandPalette({ sections }: { sections: NavSection[] }) {
  * Admin chrome: ink sidebar with grouped navigation, top bar with breadcrumbs,
  * page search and notifications. Carries data-admin for the admin style scope.
  */
-export function AdminShell({ user, profile, counts, children }: AdminShellProps) {
+export function AdminShell({
+  user,
+  profile,
+  counts,
+  cities = [{ slug: "karachi", name: "Karachi", isActive: true }],
+  citySlug = "karachi",
+  canSeeAllCities = false,
+  children,
+}: AdminShellProps) {
   const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const activeRole = profile?.active_role || profile?.role || "public_user";
@@ -411,7 +464,7 @@ export function AdminShell({ user, profile, counts, children }: AdminShellProps)
   const currentSection = sections.find((s) => s.links.some((l) => l.href === current));
   const currentLink = links.find((l) => l.href === current);
 
-  const sidebarProps = { sections, current, counts, user, profile, activeRole };
+  const sidebarProps = { sections, current, counts, user, profile, activeRole, cities, citySlug, canSeeAllCities };
 
   return (
     <div data-admin="" className="min-h-dvh bg-muted/50 lg:grid lg:grid-cols-[theme(spacing.60)_minmax(0,1fr)]">

@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { adminCityScopes, getAdminCity, type AdminCityScopes } from "@/lib/cities/admin";
 
 // Role-based dashboard components
 import { SuperAdminDashboard } from "./SuperAdminDashboard";
@@ -42,7 +43,11 @@ async function countRows(
   return (rows[0]?.count as number) || 0;
 }
 
-async function getAdminDashboardData(): Promise<AdminDashboardData | null> {
+async function getAdminDashboardData(
+  scope: AdminCityScopes,
+): Promise<AdminDashboardData | null> {
+  // Limit a count to the city picked in the admin sidebar (users stay national).
+  const scoped = (cond: string, where?: string) => (where ? `${where} AND ${cond}` : cond);
   try {
     const thirtyDaysAgoIso = new Date(
       Date.now() - 30 * 24 * 60 * 60 * 1000,
@@ -72,29 +77,29 @@ async function getAdminDashboardData(): Promise<AdminDashboardData | null> {
       countRows("profiles", "created_at >= $1", [thirtyDaysAgoIso]),
 
       // Total events
-      countRows("events"),
+      countRows("events", scoped(scope.events)),
 
       // Published events
-      countRows("events", "status = $1", ["published"]),
+      countRows("events", scoped(scope.events, "status = $1"), ["published"]),
 
       // Total listings
-      countRows("listings"),
+      countRows("listings", scoped(scope.listings)),
 
       // Active listings
-      countRows("listings", "status = $1", ["published"]),
+      countRows("listings", scoped(scope.listings, "status = $1"), ["published"]),
 
       // Total reviews
-      countRows("reviews"),
+      countRows("reviews", scoped(scope.reviews)),
 
       // Pending reviews
-      countRows("reviews", "status = $1", ["pending"]),
+      countRows("reviews", scoped(scope.reviews, "status = $1"), ["pending"]),
 
       // Comment statistics
-      countRows("review_comments"),
-      countRows("review_comments", "status = $1", ["pending"]),
-      countRows("review_comments", "status = $1", ["approved"]),
-      countRows("review_comments", "status = $1", ["rejected"]),
-      countRows("review_comments", "status = $1", ["flagged"]),
+      countRows("review_comments", scoped(scope.reviewComments)),
+      countRows("review_comments", scoped(scope.reviewComments, "status = $1"), ["pending"]),
+      countRows("review_comments", scoped(scope.reviewComments, "status = $1"), ["approved"]),
+      countRows("review_comments", scoped(scope.reviewComments, "status = $1"), ["rejected"]),
+      countRows("review_comments", scoped(scope.reviewComments, "status = $1"), ["flagged"]),
     ]);
 
     // Get recent activity
@@ -109,11 +114,11 @@ async function getAdminDashboardData(): Promise<AdminDashboardData | null> {
       ),
       query(
         `SELECT id, name, created_at, status
-         FROM events ORDER BY created_at DESC LIMIT 5`,
+         FROM events WHERE ${scope.events} ORDER BY created_at DESC LIMIT 5`,
       ),
       query(
         `SELECT id, name, created_at, status
-         FROM listings ORDER BY created_at DESC LIMIT 5`,
+         FROM listings WHERE ${scope.listings} ORDER BY created_at DESC LIMIT 5`,
       ),
     ]);
 
@@ -130,11 +135,11 @@ async function getAdminDashboardData(): Promise<AdminDashboardData | null> {
       listingsThisWeek,
     ] = await Promise.all([
       countRows("profiles", "created_at >= $1", [thirtyDaysAgo.toISOString()]),
-      countRows("events", "created_at >= $1", [thirtyDaysAgo.toISOString()]),
-      countRows("listings", "created_at >= $1", [thirtyDaysAgo.toISOString()]),
+      countRows("events", scoped(scope.events, "created_at >= $1"), [thirtyDaysAgo.toISOString()]),
+      countRows("listings", scoped(scope.listings, "created_at >= $1"), [thirtyDaysAgo.toISOString()]),
       countRows("profiles", "created_at >= $1", [sevenDaysAgo.toISOString()]),
-      countRows("events", "created_at >= $1", [sevenDaysAgo.toISOString()]),
-      countRows("listings", "created_at >= $1", [sevenDaysAgo.toISOString()]),
+      countRows("events", scoped(scope.events, "created_at >= $1"), [sevenDaysAgo.toISOString()]),
+      countRows("listings", scoped(scope.listings, "created_at >= $1"), [sevenDaysAgo.toISOString()]),
     ]);
 
     let formsOverview: FormsOverviewData | undefined;
@@ -300,7 +305,9 @@ async function getAdminDashboardData(): Promise<AdminDashboardData | null> {
 }
 
 export async function AdminDashboard({ user, profile }: AdminDashboardProps) {
-  const dashboardData = await getAdminDashboardData();
+  const dashboardData = await getAdminDashboardData(
+    adminCityScopes(await getAdminCity(profile?.role)),
+  );
 
   if (!dashboardData) {
     return (

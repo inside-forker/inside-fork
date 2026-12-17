@@ -5,6 +5,7 @@ import { AccountShell } from "@/components/account/AccountShell";
 import { usesAdminShell } from "@/lib/navigation/role-navigation";
 import { isMemberAccount } from "@/lib/account/member";
 import { requireSessionUser } from "@/lib/auth/require-session";
+import { adminShellCityProps } from "@/lib/cities/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,9 @@ export default async function DashboardLayout({
   const layoutUser = { id: user.id, email: user.email };
 
   if (usesAdminShell(profile)) {
+    const cityProps = await adminShellCityProps(profile.role);
     return (
-      <AdminShell user={layoutUser} profile={profile}>
+      <AdminShell user={layoutUser} profile={profile} {...cityProps}>
         {children}
       </AdminShell>
     );

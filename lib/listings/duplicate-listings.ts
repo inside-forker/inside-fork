@@ -486,7 +486,7 @@ export async function executeListingDuplication(
          youtube_url, google_maps_url, place_id, parking_information,
          parking_amenities, custom_attributes, min_price_per_person,
          max_price_per_person, min_guest_capacity, max_guest_capacity,
-         menu_pdf_url, show_member_badge, location
+         menu_pdf_url, show_member_badge, location, city_id
        ) VALUES (
          $1, $2, $3, $4, $5, $6, $7,
          $8, $9, $10, $11, $12, $13,
@@ -497,7 +497,8 @@ export async function executeListingDuplication(
          $28, $29,
          CASE WHEN $9::numeric IS NOT NULL AND $10::numeric IS NOT NULL
            THEN ST_SetSRID(ST_MakePoint($10::numeric, $9::numeric), 4326)::geography
-           ELSE NULL END
+           ELSE NULL END,
+         $30
        ) RETURNING *`,
       [
         name,
@@ -529,6 +530,8 @@ export async function executeListingDuplication(
         source.max_guest_capacity,
         source.menu_pdf_url,
         Boolean(source.show_member_badge),
+        // A copy stays in its source's city (INSID-308).
+        source.city_id,
       ],
     );
 
