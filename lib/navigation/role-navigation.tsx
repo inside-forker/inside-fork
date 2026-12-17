@@ -29,6 +29,7 @@ import {
   FolderTree,
   Files,
   Copy,
+  Globe2,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth.types";
@@ -143,6 +144,7 @@ export const adminNavigation: RoleNavItem[] = [
   { name: "Creator Codes", href: "/admin/creator-codes", icon: Link2, description: "Creator attribution codes" },
   { name: "Listing Scraper", href: "/admin/listing-scraper", icon: Store, description: "Bulk-import listings", requiredRole: "super_admin" },
   { name: "Logs Management", href: "/admin/logs", icon: FileText, description: "View system logs", requiredRole: "super_admin" },
+  { name: "Cities", href: "/admin/cities", icon: Globe2, description: "Add cities and take them live", requiredRole: "super_admin" },
   { name: "Security Center", href: "/admin/security", icon: Shield, description: "Platform security", requiredRole: "super_admin" },
   { name: "System Settings", href: "/admin/settings", icon: Settings, description: "Global configuration", requiredRole: "super_admin" },
 ];
@@ -267,6 +269,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "System",
     items: [
       { href: "/admin/logs", label: "Logs" },
+      { href: "/admin/cities", label: "Cities" },
       { href: "/admin/security", label: "Security" },
       { href: "/admin/settings", label: "Settings" },
     ],
