@@ -1,90 +1,87 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Briefcase, Check, FileText, RotateCcw, Shield } from "lucide-react";
-import { MetaPills, PageIntro, SupportCard, SupportPage } from "@/components/support/SupportKit";
-import { PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/account/AccountPage";
+import { Check, ChevronRight } from "lucide-react";
+import { Section } from "@/components/ds";
+import { PolicyContents } from "@/components/policy/PolicyContents";
 import type { Policy } from "@/lib/policies";
 import { cn } from "@/lib/utils";
 
-const ICONS = { FileText, Shield, Briefcase, RotateCcw } as const;
+const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
+const TITLE = "text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9";
+const SECTION_TITLE = "text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:text-xl lg:leading-[26px]";
 
 /**
- * One layout for Terms, Privacy, Service and Refund, as in the app's
- * PolicyScreen: intro, the short version, jump links, numbered sections, and
- * who to ask.
+ * One layout for Terms, Privacy, Service and Refund (INSID-350): the title
+ * and summary, the short version on an ink band, then the full text with its
+ * contents beside it on desktop (chips on phones), and one link to Help &
+ * contact.
  */
 export function PolicyPage({ policy }: { policy: Policy }) {
+  const contents = policy.sections.map(({ id, title }) => ({ id, title }));
+
   return (
-    <SupportPage>
-      <PageIntro icon={ICONS[policy.icon]} title={policy.title} subtitle={policy.summary}>
-        <MetaPills items={[`Updated ${policy.updated}`, `${policy.sections.length} sections`]} />
-      </PageIntro>
+    <div className="bg-background pb-12 font-sans text-foreground lg:pb-16">
+      <header className={cn(WRAP, "pt-4 lg:pt-8")}>
+        <h1 className={TITLE}>{policy.title}</h1>
+        <p className="mt-1 text-small text-muted-foreground">
+          Updated {policy.updated} · {policy.sections.length} sections
+        </p>
+        <p className="mt-2 max-w-[720px] text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px]">{policy.summary}</p>
+      </header>
 
-      <div className="flex flex-col gap-3 rounded-media bg-muted p-4 lg:p-5">
-        <p className="text-label font-bold uppercase tracking-wider text-muted-foreground">The short version</p>
-        <ul className="flex flex-col gap-3">
-          {policy.short.map((line) => (
-            <li key={line} className="flex items-start gap-2.5 text-body leading-6">
-              <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              {line}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <nav aria-label="On this page">
-        <ul className="flex flex-wrap gap-2">
-          {policy.sections.map((section) => (
-            <li key={section.id}>
-              <a
-                href={`#${section.id}`}
-                className="inline-flex h-9 items-center rounded-full border border-border px-3.5 text-small font-medium transition-colors duration-fast hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {section.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {policy.sections.map((section, index) => (
-        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="flex scroll-mt-24 flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-data font-bold tabular-nums text-muted-foreground">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <h2 id={`${section.id}-title`} className="text-[22px] font-bold leading-7 tracking-[-0.01em]">
-              {section.title}
-            </h2>
-          </div>
-          <p className="text-body leading-7 text-foreground/80">{section.description}</p>
-          {section.subsections.map((sub) => (
-            <div key={sub.title} className="flex flex-col gap-1">
-              <h3 className="text-body font-semibold">{sub.title}</h3>
-              <p className="text-body leading-7 text-muted-foreground">{sub.content}</p>
-            </div>
-          ))}
-        </section>
-      ))}
-
-      <SupportCard className="flex flex-col gap-3.5 p-5">
-        <div className="flex items-center gap-3">
-          <Image src="/assets/icons/contact-us.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
-          <div className="min-w-0">
-            <p className="text-[17px] font-bold leading-6">{policy.contact.question}</p>
-            <p className="text-small text-muted-foreground">{policy.contact.email}</p>
-          </div>
+      <Section tone="ink" size="sm" aria-labelledby="policy-short" className="mt-8 py-8 md:py-8 lg:mt-12 lg:py-12">
+        <div className={WRAP}>
+          <h2 id="policy-short" className={cn(SECTION_TITLE, "mb-3 lg:mb-4")}>
+            The short version
+          </h2>
+          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-8">
+            {policy.short.map((line) => (
+              <li key={line} className="flex items-start gap-2.5 text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px]">
+                <Check className="mt-px h-5 w-5 shrink-0 text-primary lg:mt-[3px]" strokeWidth={2.5} aria-hidden="true" />
+                {line}
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="text-small text-muted-foreground">{policy.contact.note}</p>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <a href={`mailto:${policy.contact.email}`} className={cn(PRIMARY_BUTTON, "h-12 flex-1 text-body")}>
-            Email us
-          </a>
-          <Link href={`/contact?subject=${policy.contact.subject}`} className={cn(QUIET_BUTTON, "h-12 flex-1 text-body")}>
-            Send a message
+      </Section>
+
+      <div className={cn(WRAP, "pt-8 lg:flex lg:items-start lg:gap-16 lg:pt-12")}>
+        <PolicyContents sections={contents} />
+
+        <div className="min-w-0 lg:max-w-[720px] lg:flex-1">
+          {policy.sections.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              aria-labelledby={`${section.id}-title`}
+              className="scroll-mt-28 border-b border-border py-7 first:pt-0 last-of-type:border-b-0 last-of-type:pb-0"
+            >
+              <h2 id={`${section.id}-title`} className={SECTION_TITLE}>
+                {section.title}
+              </h2>
+              <p className="mt-3 text-[15px] leading-6">{section.description}</p>
+              {section.subsections.map((sub) => (
+                <div key={sub.title} className="mt-3.5">
+                  <h3 className="text-[15px] font-semibold leading-[22px]">{sub.title}</h3>
+                  <p className="mt-1 text-[15px] leading-6 text-foreground/80">{sub.content}</p>
+                </div>
+              ))}
+            </section>
+          ))}
+
+          <Link
+            href={`/contact?subject=${policy.contact.subject}`}
+            className="group mt-8 flex items-center gap-3 border-t border-border py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:mt-12"
+          >
+            <Image src="/assets/icons/contact-us.png" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain" />
+            <span className="min-w-0 flex-1 text-[15px] leading-[22px]">
+              <span className="font-semibold">{policy.contact.question}</span>{" "}
+              <span className="whitespace-nowrap text-muted-foreground group-hover:underline">Help &amp; contact</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
         </div>
-      </SupportCard>
-    </SupportPage>
+      </div>
+    </div>
   );
 }

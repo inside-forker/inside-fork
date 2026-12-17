@@ -15,13 +15,13 @@ export interface Policy {
   title: string;
   /** The intro under the title. */
   summary: string;
-  /** Lucide icon name for the intro tile. */
+  /** Lucide icon name for its row on the Policies list. */
   icon: "FileText" | "Shield" | "Briefcase" | "RotateCcw";
   updated: string;
   /** “The short version”: three plain lines before the full text. */
   short: string[];
   sections: PolicySection[];
-  /** The closing card: who to ask, and which Contact topic to open. */
+  /** The closing link: its question, and which Contact topic it opens. */
   contact: { question: string; email: string; note: string; subject: string };
 }
 

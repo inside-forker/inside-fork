@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Loader2, Mail, MapPin, Phone, Send, User, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, Loader2, Mail, MapPin, Phone, Send, type LucideIcon } from "lucide-react";
+import { Section } from "@/components/ds";
 import { AccountChips, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/account/AccountPage";
-import { IconTile, PageIntro, PageSection, SupportCard } from "@/components/support/SupportKit";
 import { useRecaptcha } from "@/hooks/useRecaptcha";
 import { cn } from "@/lib/utils";
 
@@ -15,15 +15,19 @@ export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
 const LATITUDE = 24.8785625;
 const LONGITUDE = 67.0674375;
-const OFFICE = "Office #703, Roshan Trade Center, Bahadurabad, Karachi"; // design-lint-disable-line (an office number, not a colour)
 
-const CHANNELS: { icon: LucideIcon; title: string; hint: string; href: string; external?: boolean }[] = [
-  { icon: Phone, title: "Call", hint: "9 AM – 6 PM", href: "tel:+923285272244" },
-  { icon: Mail, title: "Email", hint: "Reply in 24h", href: "mailto:info@insidekarachi.com" },
+const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
+const TITLE = "text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9";
+const SECTION_TITLE = "text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:text-xl lg:leading-[26px]";
+
+const CHANNELS: { icon: LucideIcon; title: string; value: string; hint: string; href: string; external?: boolean }[] = [
+  { icon: Phone, title: "Call", value: "+92 328 5272244", hint: "9 AM – 6 PM", href: "tel:+923285272244" },
+  { icon: Mail, title: "Email", value: "info@insidekarachi.com", hint: "Reply in 24h", href: "mailto:info@insidekarachi.com" },
   {
     icon: MapPin,
     title: "Visit",
-    hint: "Bahadurabad",
+    value: "Roshan Trade Center, Bahadurabad",
+    hint: "Office #703", // design-lint-disable-line (an office number, not a colour)
     href: `https://maps.google.com/?q=${LATITUDE},${LONGITUDE}`,
     external: true,
   },
@@ -83,7 +87,6 @@ function TextField({
   id,
   label,
   hint,
-  icon: Icon,
   error,
   multiline = false,
   ...props
@@ -91,7 +94,6 @@ function TextField({
   id: Field;
   label: string;
   hint?: string;
-  icon?: LucideIcon;
   error?: string;
   multiline?: boolean;
 } & React.InputHTMLAttributes<HTMLInputElement> &
@@ -102,29 +104,24 @@ function TextField({
         {label}
         {hint && <span className="text-data font-medium text-muted-foreground">{hint}</span>}
       </label>
-      <div className="relative">
-        {Icon && (
-          <Icon className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        )}
-        {multiline ? (
-          <textarea
-            id={id}
-            rows={5}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${id}-error` : undefined}
-            className={cn(INPUT, "min-h-32 resize-y py-3 leading-6")}
-            {...(props as React.TextareaHTMLAttributes<HTMLTextAreaElement>)}
-          />
-        ) : (
-          <input
-            id={id}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${id}-error` : undefined}
-            className={cn(INPUT, "h-12", Icon && "pl-10")}
-            {...(props as React.InputHTMLAttributes<HTMLInputElement>)}
-          />
-        )}
-      </div>
+      {multiline ? (
+        <textarea
+          id={id}
+          rows={5}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(INPUT, "min-h-32 resize-y py-3 leading-6")}
+          {...(props as React.TextareaHTMLAttributes<HTMLTextAreaElement>)}
+        />
+      ) : (
+        <input
+          id={id}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(INPUT, "h-12")}
+          {...(props as React.InputHTMLAttributes<HTMLInputElement>)}
+        />
+      )}
       {error && (
         <p id={`${id}-error`} className="text-data font-medium text-destructive">
           {error}
@@ -140,41 +137,42 @@ type Sent = { name: string; email: string; topic: ContactTopic; message: string 
 function ContactSent({ sent, onAnother }: { sent: Sent; onAnother: () => void }) {
   const firstName = sent.name.trim().split(/\s+/)[0];
   return (
-    <div className="flex flex-col items-center gap-7 pt-6 text-center">
-      <span className="relative flex h-[120px] w-[120px] items-center justify-center rounded-full bg-primary/10">
-        <Image src="/assets/icons/contact-us.png" alt="" width={80} height={80} className="h-20 w-20 object-contain" />
-        <span className="absolute bottom-1.5 right-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-background bg-foreground text-background">
-          <Check className="h-4 w-4" aria-hidden="true" />
+    <div className={cn(WRAP, "bg-background pb-12 pt-4 font-sans text-foreground lg:pb-16 lg:pt-8")}>
+      <div className="mx-auto flex max-w-[560px] flex-col items-center gap-6 text-center">
+        <span className="relative flex h-[120px] w-[120px] items-center justify-center rounded-full bg-muted">
+          <Image src="/assets/icons/contact-us.png" alt="" width={80} height={80} className="h-20 w-20 object-contain" />
+          <span className="absolute bottom-1.5 right-0.5 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-background bg-foreground text-background">
+            <Check className="h-4 w-4" aria-hidden="true" />
+          </span>
         </span>
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-bold leading-9 tracking-[-0.02em]">Message sent</h1>
-        <p className="text-body text-muted-foreground">
-          Thanks{firstName ? `, ${firstName}` : ""}. We&apos;ll reply to{" "}
-          <span className="font-semibold text-foreground">{sent.email}</span> within 1–2 business days.
-        </p>
-      </div>
-      <SupportCard className="flex w-full flex-col gap-2 p-4 text-left">
-        <p className="text-label font-bold uppercase tracking-wider text-muted-foreground">Your message</p>
-        <span className="self-start rounded-full bg-muted px-2.5 py-1 text-data font-semibold">{sent.topic}</span>
-        <p className="line-clamp-3 text-small text-muted-foreground">{sent.message}</p>
-      </SupportCard>
-      <div className="flex w-full flex-col gap-2.5">
-        <Link href="/" className={cn(PRIMARY_BUTTON, "h-12 w-full text-body")}>
-          Back to Inside Karachi
-        </Link>
-        <button type="button" onClick={onAnother} className={cn(QUIET_BUTTON, "h-12 w-full text-body")}>
-          Send another message
-        </button>
+        <div className="flex flex-col gap-1.5">
+          <h1 className={TITLE}>Message sent</h1>
+          <p className="text-body text-muted-foreground">
+            Thanks{firstName ? `, ${firstName}` : ""}. We&apos;ll reply to{" "}
+            <span className="font-semibold text-foreground">{sent.email}</span> within 1–2 business days.
+          </p>
+        </div>
+        <div className="flex w-full flex-col items-start gap-2 rounded-media border border-border p-4 text-left">
+          <span className="rounded-full bg-muted px-2.5 py-1 text-data font-semibold">{sent.topic}</span>
+          <p className="line-clamp-3 text-small text-muted-foreground">{sent.message}</p>
+        </div>
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+          <Link href="/" className={cn(PRIMARY_BUTTON, "h-12 w-full text-body sm:flex-1")}>
+            Back to Inside Karachi
+          </Link>
+          <button type="button" onClick={onAnother} className={cn(QUIET_BUTTON, "h-12 w-full text-body sm:flex-1")}>
+            Send another message
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * /contact, as the app's Contact screen: the art, three ways to reach us, and
- * the message form with topic chips. Name and email come pre-filled for a
- * signed-in member.
+ * /contact (INSID-350): the title and one line, then how to reach us on an
+ * ink band, then the message form with topic chips. Name and email come
+ * pre-filled for a signed-in member.
  */
 export function ContactView({
   initialTopic,
@@ -249,36 +247,58 @@ export function ContactView({
   if (sent) return <ContactSent sent={sent} onAnother={() => setSent(null)} />;
 
   return (
-    <>
-      <PageIntro
-        image="/assets/icons/contact-us.png"
-        title="Contact us"
-        subtitle="A question, a problem or an idea? We usually reply within 1–2 business days."
-      />
+    <div className="bg-background pb-12 font-sans text-foreground lg:pb-16">
+      <header className={cn(WRAP, "pt-4 lg:pt-8")}>
+        <h1 className={TITLE}>Help &amp; contact</h1>
+        <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px]">
+          A question, a problem or an idea? We usually reply within 1–2 business days.
+        </p>
+      </header>
 
-      <ul className="grid grid-cols-3 gap-2.5">
-        {CHANNELS.map((channel) => (
-          <li key={channel.title}>
-            <a
-              href={channel.href}
-              {...(channel.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              aria-label={`${channel.title}: ${channel.hint}`}
-              className="flex h-full flex-col gap-2.5 rounded-media border border-border px-3 py-3.5 transition-colors duration-fast hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <IconTile icon={channel.icon} />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-body font-semibold">{channel.title}</span>
-                <span className="truncate text-data text-muted-foreground">{channel.hint}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <Section tone="ink" size="sm" aria-labelledby="contact-ways" className="mt-8 py-8 md:py-8 lg:mt-12 lg:py-12">
+        <h2 id="contact-ways" className="sr-only">
+          Ways to reach us
+        </h2>
+        <ul className={cn(WRAP, "flex flex-col lg:flex-row lg:gap-8")}>
+          {CHANNELS.map((channel, i) => {
+            const Icon = channel.icon;
+            return (
+              <li
+                key={channel.title}
+                className={cn(
+                  "border-b border-border last:border-0 lg:flex-1 lg:border-b-0",
+                  i > 0 && "lg:border-l lg:pl-8",
+                )}
+              >
+                <a
+                  href={channel.href}
+                  {...(channel.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="group flex items-center gap-3.5 rounded-control py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:flex-col lg:items-start lg:gap-2.5 lg:py-0"
+                >
+                  <Icon className="h-5 w-5 shrink-0 lg:h-6 lg:w-6" aria-hidden="true" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 lg:flex-col-reverse lg:gap-2.5">
+                    <span className="break-words text-[15px] font-semibold leading-[22px] group-hover:underline lg:text-xl lg:font-bold lg:leading-[26px]">
+                      {channel.value}
+                    </span>
+                    <span className="text-[13px] text-muted-foreground lg:text-sm lg:font-semibold">
+                      {channel.title} · {channel.hint}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-[18px] w-[18px] shrink-0 text-muted-foreground lg:hidden" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
 
-      <PageSection title="Send a message" id="contact-form">
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <section id="contact-form" aria-labelledby="contact-form-title" className={cn(WRAP, "pt-8 lg:pt-12")}>
+        <h2 id="contact-form-title" className={cn(SECTION_TITLE, "mb-3 lg:mb-4")}>
+          Send a message
+        </h2>
+        <form onSubmit={submit} noValidate className="flex max-w-[760px] flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <p className="text-small font-medium text-muted-foreground">What&apos;s it about?</p>
+            <p className="text-small font-semibold">What&apos;s it about?</p>
             <AccountChips
               label="Topic"
               options={CONTACT_TOPICS.map((t) => ({ value: t, label: t }))}
@@ -287,39 +307,38 @@ export function ContactView({
             />
           </div>
 
-          <TextField
-            id="name"
-            label="Name"
-            icon={User}
-            value={form.name}
-            onChange={(e) => change("name", e.target.value)}
-            placeholder="Your full name"
-            autoComplete="name"
-            error={errors.name}
-          />
-          <TextField
-            id="email"
-            label="Email"
-            icon={Mail}
-            type="email"
-            value={form.email}
-            onChange={(e) => change("email", e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
-            error={errors.email}
-          />
-          <TextField
-            id="phone"
-            label="Phone"
-            hint="Optional"
-            icon={Phone}
-            type="tel"
-            value={form.phone}
-            onChange={(e) => change("phone", e.target.value)}
-            placeholder="0300 1234567"
-            autoComplete="tel"
-            error={errors.phone}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              id="name"
+              label="Name"
+              value={form.name}
+              onChange={(e) => change("name", e.target.value)}
+              placeholder="Your full name"
+              autoComplete="name"
+              error={errors.name}
+            />
+            <TextField
+              id="email"
+              label="Email"
+              type="email"
+              value={form.email}
+              onChange={(e) => change("email", e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              error={errors.email}
+            />
+            <TextField
+              id="phone"
+              label="Phone"
+              hint="Optional"
+              type="tel"
+              value={form.phone}
+              onChange={(e) => change("phone", e.target.value)}
+              placeholder="0300 1234567"
+              autoComplete="tel"
+              error={errors.phone}
+            />
+          </div>
           <TextField
             id="message"
             label="Message"
@@ -348,7 +367,11 @@ export function ContactView({
             </p>
           )}
 
-          <button type="submit" disabled={isSubmitting} className={cn(PRIMARY_BUTTON, "mt-1 h-12 w-full text-body")}>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className={cn(PRIMARY_BUTTON, "mt-1 h-12 w-full text-body sm:w-auto sm:self-start sm:px-8")}
+          >
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
@@ -357,9 +380,7 @@ export function ContactView({
             {isSubmitting ? "Sending…" : "Send message"}
           </button>
         </form>
-      </PageSection>
-
-      <p className="text-center text-data text-muted-foreground">{OFFICE}</p>
-    </>
+      </section>
+    </div>
   );
 }

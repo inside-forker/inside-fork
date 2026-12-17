@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { ContactView, type ContactTopic } from "@/components/contact/ContactView";
-import { SupportPage } from "@/components/support/SupportKit";
 import { getOptionalSessionUser } from "@/lib/auth/require-session";
 
 export const metadata: Metadata = {
@@ -32,12 +31,10 @@ export default async function ContactPage({
   const name = session?.profile?.full_name ?? (typeof session?.profile?.username === "string" ? session.profile.username : "");
 
   return (
-    <SupportPage>
-      <ContactView
-        initialTopic={SUBJECT_TOPIC[subject] ?? "Question"}
-        defaultName={name ?? ""}
-        defaultEmail={session?.user.email ?? ""}
-      />
-    </SupportPage>
+    <ContactView
+      initialTopic={SUBJECT_TOPIC[subject] ?? "Question"}
+      defaultName={name ?? ""}
+      defaultEmail={session?.user.email ?? ""}
+    />
   );
 }
