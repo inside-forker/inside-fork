@@ -3,9 +3,13 @@
  * the app’s PolicyScreen). Text carried over from the old policy pages.
  */
 
+import type { AppIconName } from "@/components/shared/AppIcon";
+
 export interface PolicySection {
   id: string;
   title: string;
+  /** The app icon beside its heading. */
+  icon: AppIconName;
   description: string;
   subsections: { title: string; content: string }[];
 }
@@ -15,8 +19,8 @@ export interface Policy {
   title: string;
   /** The intro under the title. */
   summary: string;
-  /** Lucide icon name for its row on the Policies list. */
-  icon: "FileText" | "Shield" | "Briefcase" | "RotateCcw";
+  /** The app icon beside its title and on its row on the Policies list. */
+  icon: AppIconName;
   updated: string;
   /** “The short version”: three plain lines before the full text. */
   short: string[];
@@ -30,7 +34,7 @@ export const TERMS_POLICY: Policy = {
   title: "Terms & Conditions",
   summary:
     "These Terms & Conditions govern your use of Inside Karachi’s platform. By using our services, you agree to comply with these terms and conditions.",
-  icon: "FileText",
+  icon: "policies",
   updated: "11 Sep 2025",
   short: [
     "Clear guidelines for responsible platform usage and user conduct.",
@@ -40,6 +44,7 @@ export const TERMS_POLICY: Policy = {
   sections: [
     {
       id: "use-of-services",
+      icon: "nav-profile",
       title: "Use of Services",
       description:
         "You agree to use our platform responsibly and in accordance with applicable laws and regulations.",
@@ -63,6 +68,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "listings-information",
+      icon: "saved-places",
       title: "Listings & Information",
       description:
         "Inside Karachi provides information about restaurants, hotels, events, and services in Karachi.",
@@ -86,6 +92,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "deals-tickets",
+      icon: "my-tickets",
       title: "Deals & Tickets",
       description:
         "Event tickets and deals purchased through our platform are subject to specific terms and conditions.",
@@ -109,6 +116,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "payments",
+      icon: "shopping",
       title: "Payments",
       description:
         "All payments made through our platform are processed securely and in accordance with industry standards.",
@@ -132,6 +140,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "limitation-liability",
+      icon: "nav-dashboard",
       title: "Limitation of Liability",
       description:
         "Our liability is limited to ensure fair and reasonable terms for both users and the platform.",
@@ -155,6 +164,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "intellectual-property",
+      icon: "activity-posted",
       title: "Intellectual Property",
       description:
         "All content and materials on Inside Karachi are protected by intellectual property laws.",
@@ -178,6 +188,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "modifications",
+      icon: "activity-reviewed",
       title: "Modifications & Updates",
       description:
         "These Terms & Conditions may be updated periodically to reflect changes in our services or legal requirements.",
@@ -201,6 +212,7 @@ export const TERMS_POLICY: Policy = {
     },
     {
       id: "governing-law",
+      icon: "education",
       title: "Governing Law",
       description:
         "These Terms & Conditions are governed by and construed in accordance with applicable laws.",
@@ -236,7 +248,7 @@ export const PRIVACY_POLICY: Policy = {
   title: "Privacy Policy",
   summary:
     "Your privacy matters to us. This policy explains how Inside (“Inside: The City Guide”, operated by City Guide Network (Private) Limited) collects, uses and protects your personal information in our mobile app and on this website.",
-  icon: "Shield",
+  icon: "challenge-locked",
   updated: "16 Sep 2026",
   short: [
     "We implement robust security measures to safeguard your information.",
@@ -246,6 +258,7 @@ export const PRIVACY_POLICY: Policy = {
   sections: [
     {
       id: "information-collection",
+      icon: "nav-profile",
       title: "Information We Collect",
       description:
         "We collect only what the app and website need to work, and we tell you what each permission is for.",
@@ -284,6 +297,7 @@ export const PRIVACY_POLICY: Policy = {
     },
     {
       id: "information-usage",
+      icon: "settings",
       title: "How We Use Your Information",
       description:
         "Your information helps us deliver, personalise and improve the service.",
@@ -312,6 +326,7 @@ export const PRIVACY_POLICY: Policy = {
     },
     {
       id: "data-protection",
+      icon: "nav-dashboard",
       title: "Data Protection & Security",
       description:
         "We implement comprehensive security measures to protect your personal information.",
@@ -335,6 +350,7 @@ export const PRIVACY_POLICY: Policy = {
     },
     {
       id: "your-rights",
+      icon: "challenge-completed",
       title: "Your Rights & Controls",
       description:
         "You have control over your personal information and how it's used.",
@@ -358,6 +374,7 @@ export const PRIVACY_POLICY: Policy = {
     },
     {
       id: "childrens-privacy",
+      icon: "education",
       title: "Children's Privacy",
       description:
         "The service is intended for adults and older teens, not for children.",
@@ -388,7 +405,7 @@ export const SERVICE_POLICY: Policy = {
   title: "Service Policy",
   summary:
     "Understand our service delivery, timelines, and customer responsibilities. This policy outlines how we provide digital services, event tickets, and promotional deals through the Inside Karachi platform.",
-  icon: "Briefcase",
+  icon: "challenge-completed",
   updated: "11 Sep 2025",
   short: [
     "Instant access to listings, deals, and digital tickets.",
@@ -398,6 +415,7 @@ export const SERVICE_POLICY: Policy = {
   sections: [
     {
       id: "service-fulfillment",
+      icon: "activity-booked",
       title: "Service Fulfillment",
       description:
         "Inside Karachi is primarily a digital service platform and does not ship physical goods. Our services include city listings, event ticketing, and promotional deals.",
@@ -421,6 +439,7 @@ export const SERVICE_POLICY: Policy = {
     },
     {
       id: "service-timelines",
+      icon: "challenge-daily",
       title: "Service Timelines",
       description:
         "We strive to provide timely service delivery with clear communication about any delays or issues.",
@@ -444,6 +463,7 @@ export const SERVICE_POLICY: Policy = {
     },
     {
       id: "customer-responsibilities",
+      icon: "nav-profile",
       title: "Customer Responsibilities",
       description:
         "To ensure smooth service delivery, customers are responsible for providing accurate information and following usage guidelines.",
@@ -467,6 +487,7 @@ export const SERVICE_POLICY: Policy = {
     },
     {
       id: "service-standards",
+      icon: "challenges",
       title: "Service Standards",
       description:
         "We maintain high standards for service delivery and customer satisfaction across all our digital offerings.",
@@ -502,7 +523,7 @@ export const REFUND_POLICY: Policy = {
   title: "Refund Policy",
   summary:
     "Transparent refund policies for all services and purchases made through Inside Karachi. We strive to provide fair and clear refund processes for our digital services and event tickets.",
-  icon: "RotateCcw",
+  icon: "activity-redeemed",
   updated: "11 Sep 2025",
   short: [
     "Refunds processed within 7–14 business days when approved.",
@@ -512,6 +533,7 @@ export const REFUND_POLICY: Policy = {
   sections: [
     {
       id: "general-policy",
+      icon: "policies",
       title: "General Refund Policy",
       description:
         "Our general approach to refunds for digital services and information products.",
@@ -535,6 +557,7 @@ export const REFUND_POLICY: Policy = {
     },
     {
       id: "refund-eligibility",
+      icon: "challenge-completed",
       title: "Refund Eligibility",
       description:
         "Specific conditions under which refunds may be granted for our services.",
@@ -558,6 +581,7 @@ export const REFUND_POLICY: Policy = {
     },
     {
       id: "event-tickets",
+      icon: "my-tickets",
       title: "Event Ticket Refunds",
       description:
         "Specific refund policies for event tickets purchased through our platform.",
@@ -581,6 +605,7 @@ export const REFUND_POLICY: Policy = {
     },
     {
       id: "processing-timeline",
+      icon: "challenge-daily",
       title: "Processing Timeline",
       description:
         "Expected timeframes for refund processing and communication.",
@@ -604,6 +629,7 @@ export const REFUND_POLICY: Policy = {
     },
     {
       id: "request-process",
+      icon: "activity-reviewed",
       title: "How to Request a Refund",
       description: "Step-by-step process for submitting refund requests.",
       subsections: [
@@ -626,6 +652,7 @@ export const REFUND_POLICY: Policy = {
     },
     {
       id: "dispute-resolution",
+      icon: "contact-us",
       title: "Dispute Resolution",
       description: "What to do if you disagree with our refund decision.",
       subsections: [

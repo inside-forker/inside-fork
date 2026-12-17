@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Section } from "@/components/ds";
 import { PolicyContents } from "@/components/policy/PolicyContents";
+import { AppIcon, SECTION_ICON, TITLE_ICON } from "@/components/shared/AppIcon";
 import type { Policy } from "@/lib/policies";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,10 @@ export function PolicyPage({ policy }: { policy: Policy }) {
   return (
     <div className="bg-background pb-12 font-sans text-foreground lg:pb-16">
       <header className={cn(WRAP, "pt-4 lg:pt-8")}>
-        <h1 className={TITLE}>{policy.title}</h1>
+        <h1 className={cn(TITLE, "flex items-center gap-2.5 lg:gap-3")}>
+          <AppIcon name={policy.icon} className={TITLE_ICON} />
+          {policy.title}
+        </h1>
         <p className="mt-1 text-small text-muted-foreground">
           Updated {policy.updated} · {policy.sections.length} sections
         </p>
@@ -31,13 +34,14 @@ export function PolicyPage({ policy }: { policy: Policy }) {
 
       <Section tone="ink" size="sm" aria-labelledby="policy-short" className="mt-8 py-8 md:py-8 lg:mt-12 lg:py-12">
         <div className={WRAP}>
-          <h2 id="policy-short" className={cn(SECTION_TITLE, "mb-3 lg:mb-4")}>
+          <h2 id="policy-short" className={cn(SECTION_TITLE, "mb-3 flex items-center gap-2.5 lg:mb-4")}>
+            <AppIcon name="about" className={SECTION_ICON} />
             The short version
           </h2>
           <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-8">
             {policy.short.map((line) => (
               <li key={line} className="flex items-start gap-2.5 text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px]">
-                <Check className="mt-px h-5 w-5 shrink-0 text-primary lg:mt-[3px]" strokeWidth={2.5} aria-hidden="true" />
+                <AppIcon name="challenge-completed" className="h-[22px] w-[22px] lg:mt-0.5 lg:h-6 lg:w-6" />
                 {line}
               </li>
             ))}
@@ -56,7 +60,8 @@ export function PolicyPage({ policy }: { policy: Policy }) {
               aria-labelledby={`${section.id}-title`}
               className="scroll-mt-28 border-b border-border py-7 first:pt-0 last-of-type:border-b-0 last-of-type:pb-0"
             >
-              <h2 id={`${section.id}-title`} className={SECTION_TITLE}>
+              <h2 id={`${section.id}-title`} className={cn(SECTION_TITLE, "flex items-center gap-2.5")}>
+                <AppIcon name={section.icon} className={SECTION_ICON} />
                 {section.title}
               </h2>
               <p className="mt-3 text-[15px] leading-6">{section.description}</p>
@@ -73,7 +78,7 @@ export function PolicyPage({ policy }: { policy: Policy }) {
             href={`/contact?subject=${policy.contact.subject}`}
             className="group mt-8 flex items-center gap-3 border-t border-border py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:mt-12"
           >
-            <Image src="/assets/icons/contact-us.png" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain" />
+            <AppIcon name="contact-us" />
             <span className="min-w-0 flex-1 text-[15px] leading-[22px]">
               <span className="font-semibold">{policy.contact.question}</span>{" "}
               <span className="whitespace-nowrap text-muted-foreground group-hover:underline">Help &amp; contact</span>

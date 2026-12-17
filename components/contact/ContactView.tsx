@@ -7,6 +7,7 @@ import { Check, ChevronRight, Loader2, Mail, MapPin, Phone, Send, type LucideIco
 import { Section } from "@/components/ds";
 import { AccountChips, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/account/AccountPage";
 import { useRecaptcha } from "@/hooks/useRecaptcha";
+import { AppIcon, SECTION_ICON, TITLE_ICON } from "@/components/shared/AppIcon";
 import { cn } from "@/lib/utils";
 
 /** The topic chips. Whichever is picked is sent as the message's subject. */
@@ -249,16 +250,22 @@ export function ContactView({
   return (
     <div className="bg-background pb-12 font-sans text-foreground lg:pb-16">
       <header className={cn(WRAP, "pt-4 lg:pt-8")}>
-        <h1 className={TITLE}>Help &amp; contact</h1>
+        <h1 className={cn(TITLE, "flex items-center gap-2.5 lg:gap-3")}>
+          <AppIcon name="contact-us" className={TITLE_ICON} />
+          Help &amp; contact
+        </h1>
         <p className="mt-2 max-w-[560px] text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px]">
           A question, a problem or an idea? We usually reply within 1–2 business days.
         </p>
       </header>
 
       <Section tone="ink" size="sm" aria-labelledby="contact-ways" className="mt-8 py-8 md:py-8 lg:mt-12 lg:py-12">
-        <h2 id="contact-ways" className="sr-only">
-          Ways to reach us
-        </h2>
+        <div className={WRAP}>
+          <h2 id="contact-ways" className={cn(SECTION_TITLE, "mb-1 flex items-center gap-2.5 lg:mb-6")}>
+            <AppIcon name="activity-shared" className={SECTION_ICON} />
+            Ways to reach us
+          </h2>
+        </div>
         <ul className={cn(WRAP, "flex flex-col lg:flex-row lg:gap-8")}>
           {CHANNELS.map((channel, i) => {
             const Icon = channel.icon;
@@ -293,7 +300,8 @@ export function ContactView({
       </Section>
 
       <section id="contact-form" aria-labelledby="contact-form-title" className={cn(WRAP, "pt-8 lg:pt-12")}>
-        <h2 id="contact-form-title" className={cn(SECTION_TITLE, "mb-3 lg:mb-4")}>
+        <h2 id="contact-form-title" className={cn(SECTION_TITLE, "mb-3 flex items-center gap-2.5 lg:mb-4")}>
+          <AppIcon name="activity-reviewed" className={SECTION_ICON} />
           Send a message
         </h2>
         <form onSubmit={submit} noValidate className="flex max-w-[760px] flex-col gap-4">
