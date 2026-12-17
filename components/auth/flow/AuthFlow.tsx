@@ -126,9 +126,11 @@ export function AuthWelcome({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
-      {/* Phone: the app's photo band with the wordmark on it. It gives up
-          height on short screens so the buttons fit without scrolling. */}
-      <div className="relative max-h-[46dvh] min-h-40 flex-1 lg:hidden">
+      {/* Phone: the app's photo band with the wordmark on it. It takes the
+          spare height on tall screens, so the copy and buttons below stay
+          together, and gives it up on short ones so they fit without
+          scrolling. */}
+      <div className="relative min-h-40 flex-1 lg:hidden">
         <Image
           src={hero.src}
           alt={hero.alt}
@@ -171,8 +173,8 @@ export function AuthWelcome({
         </Link>
       </div>
 
-      <div className="relative -mt-3 flex flex-1 rounded-t-media bg-background px-5 pb-7 pt-7 lg:mx-auto lg:mt-0 lg:w-full lg:max-w-[1320px] lg:items-center lg:gap-16 lg:rounded-none lg:px-12 lg:py-12">
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8 lg:mx-0 lg:max-w-[420px] lg:flex-none lg:justify-center">
+      <div className="relative -mt-3 flex rounded-t-media bg-background px-5 pb-7 pt-7 lg:mx-auto lg:mt-0 lg:w-full lg:max-w-[1320px] lg:items-center lg:gap-16 lg:rounded-none lg:flex-1 lg:px-12 lg:py-12">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-8 lg:mx-0 lg:max-w-[420px] lg:flex-none">
           <div className="text-center lg:text-left">
             <h1 className="text-[28px] font-bold leading-tight tracking-tight lg:text-[40px] lg:leading-[1.1]">
               {hero.title}
