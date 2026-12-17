@@ -131,7 +131,7 @@ export const GET = mobileRoute(async (request: NextRequest) => {
          LIMIT $1`,
         [CANDIDATE_POOL_SIZE],
       ),
-      getTimeIntentBoostsByCategoryId(now),
+      getTimeIntentBoostsByCategoryId(now, city.timezone),
       getEventCategoryAffinity(actor),
     ]);
     rows = rowsRes.rows as ForYouEventRow[];

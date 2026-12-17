@@ -15,6 +15,7 @@ import {
   EVENTS_FROM_SQL,
 } from "@/lib/events/upcoming-query";
 import { citySql, resolveMobileCity } from "@/lib/cities";
+import { cityDayBounds } from "@/lib/cities/time";
 
 export const dynamic = "force-dynamic";
 
@@ -166,12 +167,12 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   }
 
   if (date) {
-    const filterDate = new Date(`${date}T00:00:00+05:00`);
-    if (!Number.isNaN(filterDate.getTime())) {
-      const nextDay = new Date(filterDate.getTime() + 24 * 60 * 60 * 1000);
-      params.push(filterDate.toISOString());
+    // The day in the city's own timezone (the old code assumed +05:00).
+    const day = cityDayBounds(date, city.timezone);
+    if (day) {
+      params.push(day.start.toISOString());
       const startIdx = params.length;
-      params.push(nextDay.toISOString());
+      params.push(day.end.toISOString());
       const endIdx = params.length;
       whereClauses.push(
         `e.start_time >= $${startIdx} AND e.start_time < $${endIdx}`,

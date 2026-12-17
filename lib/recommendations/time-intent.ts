@@ -41,9 +41,12 @@ function bucketForHour(hour: number): TimeBucket {
  * Reads the wall-clock hour/weekday in {@link RECS_TIMEZONE} without pulling
  * in a date library - `Intl` handles the IANA offset (incl. no-DST) for us.
  */
-export function computeTimeContext(now: Date = new Date()): TimeContext {
+export function computeTimeContext(
+  now: Date = new Date(),
+  timeZone: string = RECS_TIMEZONE,
+): TimeContext {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: RECS_TIMEZONE,
+    timeZone,
     hour: "numeric",
     hour12: false,
     weekday: "short",
@@ -163,8 +166,9 @@ export const TIME_INTENT_FLOOR = 0.25;
  */
 export function getTimeIntentBoostsBySlug(
   now: Date = new Date(),
+  timeZone: string = RECS_TIMEZONE,
 ): Record<string, number> {
-  const ctx = computeTimeContext(now);
+  const ctx = computeTimeContext(now, timeZone);
   const merged: Record<string, number> = {};
   for (const rule of RULES) {
     if (!rule.match(ctx)) continue;
@@ -206,9 +210,11 @@ export function getCategorySlugIdMap(): Promise<Map<string, number>> {
  */
 export async function getTimeIntentBoostsByCategoryId(
   now: Date = new Date(),
+  /** The city's timezone, so "lunch" or "late night" is local to it. */
+  timeZone: string = RECS_TIMEZONE,
 ): Promise<Map<number, number>> {
   const [bySlug, slugToId] = await Promise.all([
-    Promise.resolve(getTimeIntentBoostsBySlug(now)),
+    Promise.resolve(getTimeIntentBoostsBySlug(now, timeZone)),
     getCategorySlugIdMap(),
   ]);
   const byId = new Map<number, number>();

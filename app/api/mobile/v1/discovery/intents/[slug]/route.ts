@@ -136,7 +136,7 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
   const now = new Date();
 
   const [candidates, filter] = await Promise.all([
-    getRecommendationCandidates({ cityId: city.id, lat, lng, now, poolSize: DISCOVERY_POOL_SIZE }),
+    getRecommendationCandidates({ cityId: city.id, timeZone: city.timezone, lat, lng, now, poolSize: DISCOVERY_POOL_SIZE }),
     resolveIntentCategoryFilter(config),
   ]);
 

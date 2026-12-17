@@ -98,8 +98,8 @@ export const GET = mobileRoute(async (request: NextRequest) => {
   const now = new Date();
 
   const [candidates, timeIntentByCategoryId, affinity] = await Promise.all([
-    getRecommendationCandidates({ cityId: city.id, lat, lng, now, onlyOpen: true }),
-    getTimeIntentBoostsByCategoryId(now),
+    getRecommendationCandidates({ cityId: city.id, timeZone: city.timezone, lat, lng, now, onlyOpen: true }),
+    getTimeIntentBoostsByCategoryId(now, city.timezone),
     getUserCategoryAffinity({ userId: user?.id ?? null, anonId: user ? null : anonId }),
   ]);
 

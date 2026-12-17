@@ -44,9 +44,12 @@ export function getCategoryParentIdMap(): Promise<Map<number, number | null>> {
   return categoryParentIdCache;
 }
 
-function getKarachiWeekdayAndTime(now: Date): { dayOfWeek: number; timeStr: string } {
+function getLocalWeekdayAndTime(
+  now: Date,
+  timeZone: string,
+): { dayOfWeek: number; timeStr: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: RECS_TIMEZONE,
+    timeZone,
     weekday: "short",
     hour12: false,
     hour: "2-digit",
@@ -78,9 +81,10 @@ function getKarachiWeekdayAndTime(now: Date): { dayOfWeek: number; timeStr: stri
 export function computeOpenState(
   rows: OpeningHourRow[] | undefined,
   now: Date,
+  timeZone: string = RECS_TIMEZONE,
 ): OpenState | null {
   if (!rows || rows.length === 0) return null;
-  const { dayOfWeek, timeStr } = getKarachiWeekdayAndTime(now);
+  const { dayOfWeek, timeStr } = getLocalWeekdayAndTime(now, timeZone);
   const today = rows.filter((r) => r.day_of_week === dayOfWeek);
   if (today.length === 0) return "unknown";
 
@@ -116,6 +120,8 @@ export function computeClosesLate(rows: OpeningHourRow[] | undefined): boolean {
 export type CandidateContext = {
   /** Only places in this city (lib/cities). */
   cityId: number;
+  /** That city's IANA timezone, for open-now. */
+  timeZone: string;
   lat: number | null;
   lng: number | null;
   now: Date;
@@ -232,7 +238,7 @@ export async function getRecommendationCandidates(
       ),
     ];
 
-    const openState = computeOpenState(hoursByListing.get(base.id), ctx.now);
+    const openState = computeOpenState(hoursByListing.get(base.id), ctx.now, ctx.timeZone);
     if (ctx.onlyOpen && openState !== "open") continue;
 
     const meta = metaByListing.get(base.id);
