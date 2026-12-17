@@ -57,17 +57,17 @@ Code:
 
 | Question | Decision |
 |---|---|
-| How far to go now | Foundation only. Invisible. Picker only once city #2 has content. |
-| City URLs (#318) | Karachi keeps today's URLs. Other cities get a prefix: `/lahore/events`. Detail pages never carry a city. |
+| How far to go now | Foundation only. Invisible. Picker only once city #2 has content. **App first** (Shuja, 2026-12-17): the app and its API come before the web. |
+| City URLs (#318) | **A domain per city** (insidelahore.com etc. already exist), same paths on each: insidelahore.com/events. Replaces the earlier `/lahore` prefix plan. Built later as its own web ticket (#319). Detail pages never carry a city. |
 | Identifier | slug (`lahore`). The short code (`LHR`, any case) is accepted as an alias. |
 | Web | Lists filter by city, **pinned to Karachi**, so Lahore content can never leak onto insidekarachi.com. |
-| App | No app change now. The server defaults to Karachi. |
+| App | **City plumbing, no picker** (#320): the app keeps a city (Karachi by default) and sends `?city=` on every API call. Nothing visible changes. The picker comes once city #2 has content. |
 | National (not split per city) | Leaderboard & XP, brand chains, home layout config. |
 | Abroad | Possible, so content times use the city's timezone now. Currency and payments wait for their own ticket. |
 | Prod data fix | Run on production **only after Shuja has seen the SQL** and said yes. |
 | Ownership | Shuja owns all the multi-city backend tickets (#308–#317). |
 
-Open, waiting on the client: whether multi-city is app-only, whether there's a city-neutral domain, and which city is the pilot.
+Open: which city domains exist and where they point (not needed until the web work), and which city is the pilot (Lahore is the working assumption).
 
 ## 4. Design, bottom up
 
@@ -139,7 +139,8 @@ lib/cities/
                getDefaultCity(): karachi
   resolve.ts   cityFromParam(value): match slug or short code, case-insensitive
                resolveMobileCity(req): ?city= → X-City-Slug header → X-City-Id → Karachi
-               getWebCity(): Karachi (pinned; later read from the /[city] prefix)
+               getWebCity(): Karachi (pinned; later from the request's domain, #319).
+                             In `next dev` only, it reads X-City-Slug for testing.
 ```
 
 Rules:
@@ -148,8 +149,8 @@ Rules:
   or when `ALLOW_INACTIVE_CITIES=1`, inactive cities resolve, so Lahore can be tested
   locally and staged for the pilot.
 - `?city=` wins over the header. A query string is part of every CDN cache key, a header
-  isn't. Mobile responses that vary by city also send `Vary: X-City-Slug`, which helps only
-  if Vercel's CDN honours it (**not verified**).
+  isn't. **No `Vary: X-City-Slug` for now:** untested on Vercel, and it could stop the CDN
+  caching mobile responses. The app sends `?city=` instead, so it isn't needed.
 - `city-context.tsx`: drop `KNOWN_CITIES`. The root layout passes the active cities from
   `getCities()`. With Lahore inactive, the admin switcher lists only Karachi, which
   removes the "in Lahore" mislabel. (`components/admin` itself isn't touched.)
@@ -204,6 +205,12 @@ that belongs to a person or the business stays Asia/Karachi.**
   analytics defaults, and admin.
 - The app's own `openingHours.ts` is changed in #320, not here.
 
+### 4.5 The app sends its city (#320, plumbing only)
+
+Every app API call goes through `request()` in the app's `src/lib/api.ts`. It adds
+`city=<slug>` to the query string. The slug comes from a small persisted store, Karachi by
+default. No picker, no UI. Old app builds send nothing and get Karachi, so nothing breaks.
+
 ## 5. Build steps (each leaves main working)
 
 0. **Baseline.** Start the local dev server (it uses the production DB). Write
@@ -229,12 +236,18 @@ that belongs to a person or the business stays Asia/Karachi.**
    a place page and an event page in the browser. Then `finish_work` on #348 and #312, and
    comment on #314 and #319 with what's left.
 
-No push to `fork` (that deploys) until Shuja says so.
+6. **App plumbing** (§4.5). Typecheck the app. Check in the dev server log that requests
+   carry `city=karachi`, and that a build pointed at the local API with the store set to
+   `lahore` gets empty lists.
+
+No push to `fork` (that deploys) until Shuja says so. No app release or OTA from this work.
 
 ## 6. Deliberately not doing
 
-- No city picker, `/[city]` routes, SEO canonicals or redirects (#319). No app picker or
-  city param (#320). No deep links (#321).
+- No web city picker, domain routing, SEO canonicals or redirects (#319). No app picker
+  (#320; the city param is in). No deep links (#321).
+- The web's "more like this" lists and header category menus aren't city-filtered yet. The
+  web is pinned to Karachi, so they're done with the domain work (#319).
 - No admin city scoping, roles or `/admin/cities` (#308–#310). `components/admin` and
   `app/admin` are not touched.
 - No neighbourhoods table (#311). The area lists stay Karachi's.
@@ -256,10 +269,10 @@ No push to `fork` (that deploys) until Shuja says so.
   field to the admin forms. That's fine while Lahore is inactive. Fix it before the pilot.
 - **The production DB is the only DB.** All checks run against live data, so the
   before/after snapshots must be taken minutes apart.
-- **Multi-city may be app-only.** This foundation works either way: the web just stays
-  pinned to Karachi.
-- **insidekarachi.com as a multi-city brand** is a client question, not a code one. With
-  path prefixes, moving domains later is a redirect.
+- **Domain per city and ISR.** Vercel's page cache is keyed by path. With several domains
+  on one project, insidelahore.com/events could be served the cached Karachi page unless the
+  middleware rewrites each domain to a city path internally (the usual multi-tenant
+  pattern). Inferred, not tested. Settle it on a preview deploy in #319.
 
 Grep used to find content queries:
 
