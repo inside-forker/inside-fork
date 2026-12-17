@@ -35,14 +35,19 @@ export const PROFILE_COLUMN_KEYS = [
   "home_area_label",
   "age_band",
   "declared_interests",
+  "home_city_id",
   "created_at",
   "updated_at",
 ] as const;
 
-export const PROFILE_COLUMNS = PROFILE_COLUMN_KEYS.join(", ");
+/** `home_city_id` is a bigint, which pg returns as a string: read it as a number. */
+const selectExpr = (k: (typeof PROFILE_COLUMN_KEYS)[number], prefix = "") =>
+  k === "home_city_id" ? `${prefix}${k}::int AS ${k}` : `${prefix}${k}`;
+
+export const PROFILE_COLUMNS = PROFILE_COLUMN_KEYS.map((k) => selectExpr(k)).join(", ");
 
 /** Same columns, `p.`-prefixed for GET /profile's join against `auth.users`. */
-export const PROFILE_COLUMNS_JOINED = PROFILE_COLUMN_KEYS.map((k) => `p.${k}`).join(", ");
+export const PROFILE_COLUMNS_JOINED = PROFILE_COLUMN_KEYS.map((k) => selectExpr(k, "p.")).join(", ");
 
 type ProfileBase = Pick<
   Database["public"]["Tables"]["profiles"]["Row"],
@@ -67,6 +72,8 @@ export type ProfileRow = ProfileBase & {
   home_area_label: string | null;
   age_band: string | null;
   declared_interests: string[] | null;
+  /** The user's city (cities.id), set by the app (INSID-320). Null = not set. */
+  home_city_id: number | null;
 };
 
 export const USERNAME_RE = /^[a-zA-Z0-9_]{3,30}$/;
@@ -109,6 +116,7 @@ export const profilePatchSchema = z.object({
   home_area_label: z.string().nullable().optional(),
   age_band: z.string().nullable().optional(),
   declared_interests: z.array(z.string()).nullable().optional(),
+  home_city_id: z.number().int().positive().nullable().optional(),
 });
 
 export type ProfilePatchInput = z.infer<typeof profilePatchSchema>;
@@ -125,6 +133,7 @@ export type ProfileUpdate = Partial<{
   home_area_label: string | null;
   age_band: string | null;
   declared_interests: string[] | null;
+  home_city_id: number | null;
 }>;
 
 function invalid(message: string, field: string): MobileApiError {
@@ -246,6 +255,9 @@ export function buildProfileUpdate(
       .slice(0, 20);
     update.declared_interests = interests;
   }
+
+  // Whether the city exists and can be chosen is checked by the caller (needs the cities list).
+  if (input.home_city_id !== undefined) update.home_city_id = input.home_city_id;
 
   return update;
 }

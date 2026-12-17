@@ -62,6 +62,8 @@ Code:
 | Identifier | slug (`lahore`). The short code (`LHR`, any case) is accepted as an alias. |
 | Web | Lists filter by city, **pinned to Karachi**, so Lahore content can never leak onto insidekarachi.com. |
 | App | **City plumbing, no picker** (#320): the app keeps a city (Karachi by default) and sends `?city=` on every API call. Nothing visible changes. The picker comes once city #2 has content. |
+| App picks its city (#320, Shuja 2026-12-17) | The **phone's location** picks the nearest city on open. The app asks for location once on first open, **only once a second city is live**; no location means Karachi plus the picker. The picker is a row of cities at the top of the header's "📍 Clifton ▾" sheet, shown only with 2+ live cities. **Travelling switches on its own**, but only when the phone moves to a different city, so a city picked by hand sticks until then. A signed-in user's city is saved in `profiles.home_city_id`. |
+| Web city (#319, Shuja 2026-12-17) | **The domain decides** (insidelahore.com shows Lahore, insidekarachi.com Karachi), with a small bar suggesting the visitor's own city from Vercel's rough IP location (no popup). Same backend and codebase for every city. Shuja doesn't have the other domains yet; test with a fake host locally. |
 | National (not split per city) | Leaderboard & XP, brand chains, home layout config. |
 | Abroad | Possible, so content times use the city's timezone now. Currency and payments wait for their own ticket. |
 | Prod data fix | Run on production **only after Shuja has seen the SQL** and said yes. |
@@ -210,6 +212,20 @@ that belongs to a person or the business stays Asia/Karachi.**
 Every app API call goes through `request()` in the app's `src/lib/api.ts`. It adds
 `city=<slug>` to the query string. The slug comes from a small persisted store, Karachi by
 default. No picker, no UI. Old app builds send nothing and get Karachi, so nothing breaks.
+
+### 4.6 Knowing where the phone is (#320)
+
+- `locateCity(cities, lat, lng)` (`lib/cities/pick.ts`) returns the nearest city and whether
+  the point is within `CITY_RADIUS_KM` (60 km) of its centre. 60 km covers Gadap and Port Qasim
+  for Karachi and Rawalpindi for Islamabad; no two cities overlap. Someone in a city we don't
+  cover (Faisalabad) gets the nearest one we do (Lahore), with `inCity: false`.
+- `GET /api/mobile/v1/cities?lat=&lng=` returns the choosable cities (live ones only in
+  production, so the picker stays hidden), the default city, and `located`. A response with
+  a position is `private, no-store`; without one it's cached for five minutes.
+- `profiles.home_city_id` (bigint → cities, null = not set; migration
+  `20261217_profiles_home_city.sql`, **run on production 2026-12-17**, 705 profiles, all
+  empty). `PATCH /api/mobile/v1/profile` accepts `home_city_id` (a choosable city or null);
+  GET returns it as a number.
 
 ## 5. Build steps (each leaves main working)
 

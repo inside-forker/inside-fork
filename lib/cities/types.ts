@@ -42,3 +42,10 @@ export const CITY_HEADER = "x-city-slug";
 export const CITY_ID_HEADER = "x-city-id";
 /** Query param that picks a city. Wins over the headers: it's part of every CDN cache key. */
 export const CITY_PARAM = "city";
+
+/**
+ * How far from a city's centre still counts as being in it. Wide enough for
+ * Karachi's edges (Gadap, Port Qasim) and Rawalpindi with Islamabad; no two
+ * cities are close enough to overlap.
+ */
+export const CITY_RADIUS_KM = 60;

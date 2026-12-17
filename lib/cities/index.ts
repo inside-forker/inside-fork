@@ -11,7 +11,7 @@ import {
 } from "./types";
 
 export type { City } from "./types";
-export { findCity, pickCity } from "./pick";
+export { findCity, locateCity, pickCity } from "./pick";
 export { citySql } from "./sql";
 
 type CityRow = {
@@ -66,6 +66,15 @@ export async function getCities(): Promise<City[]> {
 
 export async function getActiveCities(): Promise<City[]> {
   return (await getCities()).filter((c) => c.isActive);
+}
+
+/**
+ * The cities people can choose: live ones, plus switched-off ones wherever
+ * inactive cities are allowed (local dev, staging a pilot).
+ */
+export async function getSelectableCities(): Promise<City[]> {
+  const cities = await getCities();
+  return allowInactiveCities() ? cities : cities.filter((c) => c.isActive);
 }
 
 export async function getDefaultCity(): Promise<City> {

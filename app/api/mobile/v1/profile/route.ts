@@ -15,6 +15,7 @@ import { query } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { anonymizeAndDeleteAccount } from "@/lib/auth/delete-account";
 import { getSystemConfig } from "@/lib/business-owner/api-utils";
+import { getSelectableCities } from "@/lib/cities";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +97,14 @@ export const PATCH = mobileRoute(async (request: NextRequest) => {
         400,
         "username",
       );
+    }
+  }
+
+  if (typeof update.home_city_id === "number") {
+    const cityId = update.home_city_id;
+    const cities = await getSelectableCities();
+    if (!cities.some((c) => c.id === cityId)) {
+      throw new MobileApiError("validation_error", "Unknown city.", 400, "home_city_id");
     }
   }
 
