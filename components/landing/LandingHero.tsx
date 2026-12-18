@@ -23,7 +23,7 @@ const WORDS = [
 const STEP_MS = 1400;
 
 /**
- * The cycling word, in pink on a light grey sticker with its app icon. It runs
+ * The cycling word, in pink on a cream sticker with its app icon. It runs
  * through WORDS once and stops on Karachi; with reduced motion (or on desktop,
  * where it is hidden) it shows Karachi straight away.
  */
@@ -55,7 +55,7 @@ function RotatingWord() {
         {WORDS.map(({ icon, word }) => (
           <span
             key={word}
-            className="inline-flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-media bg-muted pl-2 pr-3.5 text-primary"
+            className="inline-flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-media bg-cream pl-2 pr-3.5 text-primary"
           >
             <Image src={`/assets/icons/${icon}.png`} alt="" width={40} height={40} loading="eager" className="h-10 w-10" />
             {word}
