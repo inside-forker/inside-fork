@@ -53,7 +53,7 @@ export function LandingAreas({ areas }: { areas: LandingArea[] }) {
         />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:gap-6">
-          <div className="relative h-[360px] min-w-0 overflow-hidden rounded-container bg-cream lg:h-[560px] lg:flex-[7_1_560px]">
+          <div className="relative h-[360px] min-w-0 overflow-hidden rounded-container bg-muted lg:h-[560px] lg:flex-[7_1_560px]">
             {/* Sea and Shahrah-e-Faisal, drawn in the page colour. */}
             <svg
               aria-hidden="true"

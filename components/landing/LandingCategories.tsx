@@ -12,7 +12,7 @@ const PHONE_NAMES: Record<number, string> = { 75: "Food" };
 const TILTS = ["-rotate-6", "rotate-[5deg]", "-rotate-[4deg]", "rotate-6", "-rotate-[5deg]", "rotate-[4deg]", "-rotate-6", "rotate-[5deg]"];
 
 /**
- * "Or browse by category": cream tiles with the app's icon art and live place
+ * "Or browse by category": white tiles with a hairline, the app's icon art and live place
  * counts. Phones get a 4-up icon grid (icon over name, no heading) so it reads
  * like the app, not a list.
  */
@@ -44,7 +44,7 @@ export function LandingCategories({ categories }: { categories: LandingCategory[
             <li key={c.id}>
               <Link
                 href={c.href}
-                className="group flex h-full flex-col items-center gap-1.5 rounded-media bg-cream px-0.5 pb-2.5 pt-3 text-center lg:items-start lg:gap-5 lg:rounded-container lg:p-6 lg:text-left"
+                className="group flex h-full flex-col items-center gap-1.5 rounded-media border border-border bg-background px-0.5 pb-2.5 pt-3 text-center transition-colors duration-fast ease-standard hover:border-foreground/30 lg:items-start lg:gap-5 lg:rounded-container lg:p-6 lg:text-left"
               >
                 <Image
                   src={c.icon}

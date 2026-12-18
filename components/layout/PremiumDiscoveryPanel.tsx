@@ -53,6 +53,8 @@ interface PremiumDiscoveryPanelProps {
   onClose: () => void;
   className?: string;
   mobileMode?: boolean;
+  /** Open under this element (the homepage hero search) instead of under the header. */
+  anchorRef?: React.RefObject<HTMLElement | null>;
   // Search integration props
   searchQuery?: string;
   searchResults?: SearchResult[];
@@ -91,6 +93,7 @@ export function PremiumDiscoveryPanel({
   onClose,
   className,
   mobileMode = false,
+  anchorRef,
   searchQuery = "",
   searchResults = [],
   totalResults = 0,
@@ -220,6 +223,20 @@ export function PremiumDiscoveryPanel({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Under the anchor, when there is one; the page cannot scroll while open.
+  const [anchorTop, setAnchorTop] = React.useState<number | null>(null);
+  React.useLayoutEffect(() => {
+    const anchor = anchorRef?.current;
+    if (!isOpen || !anchor) {
+      setAnchorTop(null);
+      return;
+    }
+    const place = () => setAnchorTop(Math.round(anchor.getBoundingClientRect().bottom + 8));
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [isOpen, anchorRef]);
+
   if (!isOpen) return null;
   if (typeof document === "undefined") return null;
 
@@ -245,8 +262,10 @@ export function PremiumDiscoveryPanel({
           "pointer-events-none flex justify-center",
           className,
         )}
+        style={anchorTop !== null ? { top: anchorTop } : undefined}
       >
         <div
+          style={anchorTop !== null ? { maxHeight: `calc(100dvh - ${anchorTop + 16}px)` } : undefined}
           className={cn(
             "w-[90vw] max-w-5xl pointer-events-auto",
             "bg-popover text-popover-foreground border border-border",

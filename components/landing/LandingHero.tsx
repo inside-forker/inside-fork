@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 import { Container } from "@/components/ds";
+import { SiteSearchField } from "@/components/layout/SiteSearchField";
 import { cn } from "@/lib/utils";
 
 /** The app's popular searches (RN `POPULAR_SEARCH_TERMS`); phones show the first three as chips. */
@@ -22,7 +23,7 @@ const WORDS = [
 const STEP_MS = 1400;
 
 /**
- * The cycling word, in pink on a cream sticker with its app icon. It runs
+ * The cycling word, in pink on a light grey sticker with its app icon. It runs
  * through WORDS once and stops on Karachi; with reduced motion (or on desktop,
  * where it is hidden) it shows Karachi straight away.
  */
@@ -54,7 +55,7 @@ function RotatingWord() {
         {WORDS.map(({ icon, word }) => (
           <span
             key={word}
-            className="inline-flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-media bg-cream pl-2 pr-3.5 text-primary"
+            className="inline-flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-media bg-muted pl-2 pr-3.5 text-primary"
           >
             <Image src={`/assets/icons/${icon}.png`} alt="" width={40} height={40} loading="eager" className="h-10 w-10" />
             {word}
@@ -66,11 +67,12 @@ function RotatingWord() {
 }
 
 /**
- * Landing hero: the headline, the line under it and a Trending line.
- * Left-aligned on phones, centred from lg. The site header holds the search
- * (INSID-355), so the hero has no search box of its own. Phones drop the
- * eyebrow, cycle the headline's last word and show Trending as chips, so the
- * category icons below come into the first screen.
+ * Landing hero: the headline, the line under it, the search (desktop) and a
+ * Trending line. Left-aligned on phones, centred from lg. On desktop the
+ * search sits here instead of in the header and works the same way
+ * (INSID-355); phones search from the header's icon. Phones drop the eyebrow,
+ * cycle the headline's last word and show Trending as chips, so the category
+ * icons below come into the first screen.
  */
 export function LandingHero() {
   return (
@@ -94,7 +96,9 @@ export function LandingHero() {
           Discover places, discounts, and events across Karachi.
         </p>
 
-        <p className="mt-5 flex flex-wrap items-center gap-2 text-small lg:mt-8 lg:justify-center lg:gap-x-3.5 lg:gap-y-1 lg:text-[15px]">
+        <SiteSearchField id="home-search" variant="hero" className="mt-8 hidden w-full max-w-[680px] md:flex lg:mt-10" />
+
+        <p className="mt-5 flex flex-wrap items-center gap-2 text-small md:mt-4 lg:mt-[18px] lg:justify-center lg:gap-x-3.5 lg:gap-y-1 lg:text-[15px]">
           <TrendingUp className="h-5 w-5 shrink-0 text-muted-foreground lg:hidden" aria-hidden="true" />
           <span className="sr-only font-bold lg:not-sr-only">Trending</span>
           {TRENDING.map((term, i) => (

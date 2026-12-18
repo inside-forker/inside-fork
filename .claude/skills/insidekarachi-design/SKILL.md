@@ -28,7 +28,7 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - Body content (titles, lead text, numerals) stays black, never pink.
   - Inside a dense component such as a ticket card, keep one pink (its action) and use ink for picked items.
   - No large pink slabs.
-  - Exception (INSID-273): on phones the homepage headline's cycling last word is pink, on a cream sticker with its app icon. It runs once and stops on "Karachi.".
+  - Exception (INSID-273): on phones the homepage headline's cycling last word is pink, on a light grey sticker with its app icon. It runs once and stops on "Karachi.".
 - **Visual, not texty.** Lead with real photos, banners, colour and shape. Keep details to one or two lines, and keep descriptions short and clamped. Stacked text blocks, grey label/value boxes and a heading over every block read as "dumped".
 - **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions.
 - **Hairlines, not outlines.** Borders are 1px `border-border` (#E5E7EB) or none. Never 2px ink outlines.
@@ -54,11 +54,13 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - **Section header:** the title is `text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:text-xl lg:leading-[26px]`, with an optional count or link on the right, and `mb-3 lg:mb-4` before the content.
   - **Page end:** `pb-12 lg:pb-16` after the last section.
   - The homepage, account pages (/dashboard), event and place pages still differ. Bring each into line when it is next touched. Don't fix them as a side effect of unrelated work.
-- **One search, in the site header** (INSID-355, 18 Dec 2026, search round 3 C). Pages never have a search field of their own, the homepage hero included.
+- **One search, in the site header** (INSID-355, 18 Dec 2026, search round 3 C). Pages never have a search field of their own. The one exception is the homepage on desktop (below).
   - A page with its own list (/events, /discounts, /listings, category pages, /search) hands its search to the header with `usePageSearch` (`lib/page-search.ts`), so the header bar filters that page in place and shows its placeholder ("Search events"). Other pages get the site-wide search.
   - Phones: the header is one slim row (logo, search icon, bell or Login/Join). The icon turns the header into the search bar with a back arrow. On a list page the first row under its filters is "Search all of Inside for …" (`SearchEverywhere`); elsewhere the icon opens /search, where the bar stays open.
   - Desktop: the header bar is the search. While it filters a page, focusing it offers "Search all of Inside for …", and Enter goes there.
+  - Homepage on desktop (md and up): the header has no search bar; the hero has it instead, under the line and above Trending, with a pink Search button. It is the same site search (`SiteSearchField`, `variant="hero"`): the discovery panel opens under it, live results, Enter goes to /search. Phones keep the header search icon and no hero search.
   - Pages keep their title and filter menus at the top. There is no bottom search pill (INSID-305 removed).
+- **No cream backgrounds on the landing page** (INSID-355, 18 Dec 2026). The client found cream used too often. Category tiles are white with a hairline; the bank picker is a light grey (`muted`) band; the area map, the Get listed sheet and the phone headline sticker are light grey.
 - **No carousels on the landing page.**
   - The homepage (`/`) has no carousels, hero sliders or horizontal scroll rows. It uses grids, photo bentos and short stacks.
   - Other pages may use a carousel where it helps.

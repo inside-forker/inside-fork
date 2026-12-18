@@ -12,11 +12,11 @@ const STEPS = [
 const SAMPLE_PHOTO =
   "https://insidekhi.sgp1.cdn.digitaloceanspaces.com/peekaboo/902/e49cf77cfa12bdfb7647ce01920e568a.jpeg";
 
-/** What a listing looks like: a place card on a tilted cream sheet. */
+/** What a listing looks like: a place card on a tilted light grey sheet. */
 function SampleListing() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-[230px] py-3 lg:w-[260px] lg:py-5">
-      <div className="absolute inset-x-[-8px] inset-y-5 -rotate-[4deg] rounded-media bg-cream lg:inset-y-8" />
+      <div className="absolute inset-x-[-8px] inset-y-5 -rotate-[4deg] rounded-media bg-muted lg:inset-y-8" />
       <div className="relative rotate-2 overflow-hidden rounded-media border border-border bg-background">
         <Image
           src={SAMPLE_PHOTO}

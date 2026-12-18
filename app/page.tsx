@@ -24,7 +24,7 @@ export const revalidate = 300;
 
 /**
  * The landing page: hero and search, categories, what's on (ink), the bank
- * picker (cream), the area map, the app (ink), then the strip for businesses
+ * picker (light grey), the area map, the app (ink), then the strip for businesses
  * just above the ink footer.
  */
 export default async function Home() {

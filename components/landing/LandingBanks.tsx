@@ -24,7 +24,7 @@ function DealPhoto({ deal, className, sizes }: { deal: LandingDeal; className: s
 }
 
 /**
- * "Deals on your card", on cream: pick one of the six banks
+ * "Deals on your card", on light grey: pick one of the six banks
  * with the most offers and see its best three places, then all its offers.
  */
 export function LandingBanks({ data }: { data: LandingBanksData }) {
@@ -35,7 +35,7 @@ export function LandingBanks({ data }: { data: LandingBanksData }) {
   const [lead, ...rest] = bank.deals;
 
   return (
-    <Section tone="cream" size="sm" className="py-8 md:py-16" aria-labelledby="landing-banks">
+    <Section tone="muted" size="sm" className="py-8 md:py-16" aria-labelledby="landing-banks">
       <Container>
         <SectionHeader
           id="landing-banks"

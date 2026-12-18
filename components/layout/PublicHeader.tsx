@@ -6,12 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useSearch } from "@/hooks/useSearch";
 import Image from "next/image";
 import Link from "next/link";
 import { NotificationBell } from "@/components/layout/notifications/NotificationBell";
 import { SecurityAlertsBadge } from "@/components/admin/SecurityAlertsBadge";
-import { PremiumDiscoveryPanel } from "@/components/layout/PremiumDiscoveryPanel";
+import { SiteSearchField } from "@/components/layout/SiteSearchField";
 import { useAuthLinks } from "@/lib/auth/return-to";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { isMemberAccount } from "@/lib/account/member";
@@ -210,7 +209,6 @@ export function PublicHeader({
           active_role: liveUser.active_role,
         }
       : null;
-  const [isDiscoveryOpen, setIsDiscoveryOpen] = React.useState(false);
   const router = useRouter();
 
   const activeRole = profile?.active_role || profile?.role;
@@ -223,43 +221,6 @@ export function PublicHeader({
   const handleAvatarClick = () => {
     window.dispatchEvent(new CustomEvent("insidekhi:toggle-sidebar"));
   };
-
-  // Real-time search integration
-  const {
-    searchQuery,
-    setSearchQuery,
-    searchResults,
-    totalResults,
-    isSearching,
-    showResults,
-    setShowResults,
-    getResultUrl,
-  } = useSearch({ limit: 12 });
-
-  const handleSearchNavigate = (result: Parameters<typeof getResultUrl>[0]) => {
-    setSearchQuery(result.name);
-    setShowResults(false);
-    setIsDiscoveryOpen(false);
-    try {
-      router.push(getResultUrl(result));
-    } catch {
-      window.location.href = getResultUrl(result);
-    }
-  };
-
-  // Allow other components to request the header discovery panel close
-  React.useEffect(() => {
-    const handler = () => {
-      setIsDiscoveryOpen(false);
-      setShowResults(false);
-    };
-    window.addEventListener("insidekhi:closeDiscovery", handler as EventListener);
-    return () =>
-      window.removeEventListener(
-        "insidekhi:closeDiscovery",
-        handler as EventListener,
-      );
-  }, [setShowResults]);
 
   // One search on every page (INSID-355): a page with its own list hands its
   // search to this bar (lib/page-search), and typing filters that page in place.
@@ -319,7 +280,7 @@ export function PublicHeader({
 
   // Desktop: "Search all of Inside for …" under the bar while it filters a page.
   const [deskFocused, setDeskFocused] = React.useState(false);
-  const offerSiteSearch = !!pageSearch && pageSearch.siteSearch && deskFocused && pageText.trim() !== "";
+  const offerSiteSearch = !!pageSearch?.siteSearch && deskFocused && pageText.trim() !== "";
 
   const submitPage = (value: string) => {
     if (submitPageSearch) submitPageSearch(value);
@@ -440,131 +401,71 @@ export function PublicHeader({
           </div>
 
           <div className="flex justify-center">
-            <div className="group relative w-full max-w-lg">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-fast ease-standard group-focus-within:text-foreground"
-              />
-              <input
-                ref={deskInputRef}
-                id="main-header-search"
-                name="main-header-search"
-                type="text"
-                autoComplete="off"
-                aria-label={pageSearch?.placeholder ?? "Search Karachi"}
-                placeholder={pageSearch?.placeholder ?? "Find restaurants, places, events in Karachi..."}
-                value={pageSearch ? pageText : searchQuery}
-                onChange={(e) =>
-                  pageSearch ? typePageSearch(e.target.value) : setSearchQuery(e.target.value)
-                }
-                onKeyDown={(e) => {
-                  if (pageSearch) {
+            {pageSearch ? (
+              <div className="group relative w-full max-w-lg">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-fast ease-standard group-focus-within:text-foreground"
+                />
+                <input
+                  ref={deskInputRef}
+                  id="main-header-search"
+                  name="main-header-search"
+                  type="text"
+                  autoComplete="off"
+                  aria-label={pageSearch.placeholder}
+                  placeholder={pageSearch.placeholder}
+                  value={pageText}
+                  onChange={(e) => typePageSearch(e.target.value)}
+                  onKeyDown={(e) => {
                     if (e.key === "Enter") submitPage(pageText);
                     if (e.key === "Escape") e.currentTarget.blur(); // design-lint-disable-line (Escape leaves the bar)
-                    return;
-                  }
-                  if (e.key === "Enter" && searchQuery.trim()) {
-                    router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
-                  }
-                }}
-                onFocus={() => {
-                  if (pageSearch) {
-                    setDeskFocused(true);
-                    return;
-                  }
-                  if (showDiscoveryPanel) {
-                    setIsDiscoveryOpen(true);
-                  }
-                  if (searchQuery.length >= 2) {
-                    setShowResults(true);
-                  }
-                }}
-                onBlur={(e) => {
-                  if (pageSearch) {
-                    setDeskFocused(false);
-                    return;
-                  }
-                  const relatedTarget = e.relatedTarget as HTMLElement | null;
-
-                  // Delay to allow clicks inside the discovery panel to register
-                  setTimeout(() => {
-                    const discoveryFlag = (
-                      window as unknown as Record<string, unknown>
-                    ).__pkDiscoveryMouseDown as boolean | undefined;
-                    const active = document.activeElement;
-                    const panel = document.getElementById(
-                      "premium-discovery-panel",
-                    );
-
-                    const panelContainsActive = panel && panel.contains(active);
-                    const panelContainsRelated =
-                      panel && relatedTarget && panel.contains(relatedTarget);
-
-                    // Prevent closing if interaction is within the panel
-                    if (
-                      discoveryFlag ||
-                      panelContainsActive ||
-                      panelContainsRelated
-                    ) {
-                      return;
-                    }
-
-                    setIsDiscoveryOpen(false);
-                    setShowResults(false);
-                  }, 200);
-                }}
-                className={cn(
-                  "h-11 w-full rounded-control border border-border bg-background pl-11 pr-11 font-ui text-small text-foreground placeholder:text-muted-foreground",
-                  "transition-colors duration-fast ease-standard hover:border-foreground/30",
-                  focusRing,
-                )}
-              />
-              {pageSearch && pageText && (
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => typePageSearch("")}
-                  aria-label="Clear search"
-                  className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground transition-colors duration-fast hover:text-foreground"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              )}
-              {offerSiteSearch && (
-                <div className="absolute inset-x-0 top-full z-50 mt-2 rounded-media border border-border bg-background p-2 shadow-overlay">
-                  <Link
-                    href={siteSearchHref(pageText)}
+                  }}
+                  onFocus={() => setDeskFocused(true)}
+                  onBlur={() => setDeskFocused(false)}
+                  className={cn(
+                    "h-11 w-full rounded-control border border-border bg-background pl-11 pr-11 font-ui text-small text-foreground placeholder:text-muted-foreground",
+                    "transition-colors duration-fast ease-standard hover:border-foreground/30",
+                    focusRing,
+                  )}
+                />
+                {pageText && (
+                  <button
+                    type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    className={cn(
-                      "flex min-h-12 items-center gap-2.5 rounded-control bg-muted px-3 font-ui text-small transition-colors duration-fast ease-standard hover:bg-border",
-                      focusRing,
-                    )}
+                    onClick={() => typePageSearch("")}
+                    aria-label="Clear search"
+                    className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground transition-colors duration-fast hover:text-foreground"
                   >
-                    <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
-                      Search all of Inside for “{pageText.trim()}”
-                    </span>
-                    <span className="shrink-0 text-muted-foreground">Enter ↵</span>
-                  </Link>
-                </div>
-              )}
-            </div>
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+                {offerSiteSearch && (
+                  <div className="absolute inset-x-0 top-full z-50 mt-2 rounded-media border border-border bg-background p-2 shadow-overlay">
+                    <Link
+                      href={siteSearchHref(pageText)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      className={cn(
+                        "flex min-h-12 items-center gap-2.5 rounded-control bg-muted px-3 font-ui text-small transition-colors duration-fast ease-standard hover:bg-border",
+                        focusRing,
+                      )}
+                    >
+                      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                        Search all of Inside for “{pageText.trim()}”
+                      </span>
+                      <span className="shrink-0 text-muted-foreground">Enter ↵</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              // The homepage has its search in the hero instead (desktop only).
+              pathname !== "/" && (
+                <SiteSearchField id="main-header-search" showDiscoveryPanel={showDiscoveryPanel} />
+              )
+            )}
           </div>
-
-          {/* Discovery Panel - positioned relative to the full header */}
-          <PremiumDiscoveryPanel
-            isOpen={!pageSearch && showDiscoveryPanel && (isDiscoveryOpen || showResults)}
-            onClose={() => {
-              setIsDiscoveryOpen(false);
-              setShowResults(false);
-            }}
-            searchQuery={searchQuery}
-            searchResults={searchResults}
-            totalResults={totalResults}
-            isSearching={isSearching}
-            showSearchResults={showResults}
-            onSearchSelect={handleSearchNavigate}
-          />
 
           <div className="flex items-center justify-end gap-2">
             {isSuperAdmin && <SecurityAlertsBadge />}
