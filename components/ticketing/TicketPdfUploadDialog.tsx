@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { uploadPdfsInBatches } from "@/lib/ticketing/upload-pdfs-in-batches";
 
 type UploadResultRow = {
   filename: string;
@@ -71,32 +72,24 @@ export function TicketPdfUploadDialog({
     setUploading(true);
     setResults(null);
     try {
-      const form = new FormData();
-      form.append("ticket_type_id", String(ticketTypeId));
-      for (const file of files) {
-        form.append("files", file);
-      }
-      if (files.length === 1 && externalId.trim()) {
-        form.append("external_ticket_id", externalId.trim());
-      }
-
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        body: form,
+      // Sent in small batches: the host refuses requests over 4.5 MB.
+      const outcome = await uploadPdfsInBatches({
+        url: uploadUrl,
+        ticketTypeId,
+        files,
+        externalTicketId: externalId,
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Upload failed");
+      if (outcome.error && outcome.inserted === 0 && outcome.results.length === 0) {
+        throw new Error(outcome.error);
       }
 
-      const rows = (json.data?.results ?? []) as UploadResultRow[];
-      setResults(rows);
+      setResults(outcome.results as UploadResultRow[]);
 
-      const inserted = Number(json.data?.inserted ?? 0);
-      const skipped = Number(json.data?.skipped ?? 0);
+      const { inserted, skipped } = outcome;
       toast({
-        title: "Upload finished",
-        description: `Inserted ${inserted}, skipped ${skipped}. Stock set to ${json.data?.quantity_available ?? "—"}.`,
+        title: outcome.error ? "Upload stopped" : "Upload finished",
+        description: `Inserted ${inserted}, skipped ${skipped}. Stock set to ${outcome.quantity_available ?? "—"}.${outcome.error ? ` ${outcome.error}` : ""}`,
+        ...(outcome.error ? { variant: "destructive" as const } : {}),
       });
 
       if (inserted > 0) {

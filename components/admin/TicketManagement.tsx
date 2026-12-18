@@ -47,6 +47,7 @@ import {
   GroupSizeInputs,
 } from "@/components/ticketing/AttendeeFieldsEditor";
 import type { AttendeeField } from "@/lib/ticketing/attendee-fields";
+import { uploadPdfsInBatches } from "@/lib/ticketing/upload-pdfs-in-batches";
 
 const DESCRIPTION_MAX_LENGTH = 500;
 
@@ -82,6 +83,7 @@ export function TicketManagement({ eventId }: TicketManagementProps) {
 
   const [uploadingTicket, setUploadingTicket] = React.useState<TicketType | null>(null);
   const [isUploadingPdfs, setIsUploadingPdfs] = React.useState(false);
+  const [pdfUploadProgress, setPdfUploadProgress] = React.useState<{ done: number; total: number } | null>(null);
   const [selectedFiles, setSelectedFiles] = React.useState<FileList | null>(null);
   const [uploadExternalId, setUploadExternalId] = React.useState("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -138,38 +140,26 @@ export function TicketManagement({ eventId }: TicketManagementProps) {
       return;
     }
 
-    const formDataUpload = new FormData();
-    formDataUpload.append("ticket_type_id", String(uploadingTicket.id));
-    for (let i = 0; i < selectedFiles.length; i++) {
-      formDataUpload.append("files", selectedFiles[i]);
-    }
-    if (selectedFiles.length === 1 && uploadExternalId.trim()) {
-      formDataUpload.append("external_ticket_id", uploadExternalId.trim());
-    }
-
     try {
       setIsUploadingPdfs(true);
-      const res = await fetch(
-        `/api/organizer/events/${eventId}/ticket-pdf-inventory/upload`,
-        {
-          method: "POST",
-          body: formDataUpload,
-        },
-      );
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Failed to upload PDFs");
+      // Sent in small batches: the host refuses requests over 4.5 MB.
+      const outcome = await uploadPdfsInBatches({
+        url: `/api/organizer/events/${eventId}/ticket-pdf-inventory/upload`,
+        ticketTypeId: uploadingTicket.id,
+        files: Array.from(selectedFiles),
+        externalTicketId: uploadExternalId,
+        onProgress: (done, total) => setPdfUploadProgress({ done, total }),
+      });
+      if (outcome.error && outcome.inserted === 0) {
+        throw new Error(outcome.error);
       }
-
-      const inserted = Number(json.data?.inserted ?? 0);
-      const skipped = Number(json.data?.skipped ?? 0);
-      const results = (json.data?.results ?? []) as Array<{ status: string; message?: string }>;
+      const { inserted, skipped, results } = outcome;
 
       if (inserted > 0) {
         toast({
-          title: "Upload Successful",
-          description: `Successfully uploaded ${inserted} ticket PDF${inserted !== 1 ? "s" : ""}!${skipped > 0 ? ` (${skipped} skipped)` : ""}`,
+          title: outcome.error ? "Upload stopped" : "Upload Successful",
+          description: `Uploaded ${inserted} ticket PDF${inserted !== 1 ? "s" : ""}.${skipped > 0 ? ` (${skipped} skipped)` : ""}${outcome.error ? ` ${outcome.error}` : ""}`,
+          ...(outcome.error ? { variant: "destructive" as const } : {}),
         });
       } else {
         const firstError = results.find((r) => r.status !== "ok")?.message;
@@ -193,6 +183,7 @@ export function TicketManagement({ eventId }: TicketManagementProps) {
       });
     } finally {
       setIsUploadingPdfs(false);
+      setPdfUploadProgress(null);
     }
   };
   const { toast } = useToast();
@@ -2138,7 +2129,11 @@ export function TicketManagement({ eventId }: TicketManagementProps) {
                   size="sm"
                   disabled={isUploadingPdfs || !selectedFiles || selectedFiles.length === 0}
                 >
-                  {isUploadingPdfs ? "Uploading..." : "Upload PDFs"}
+                  {isUploadingPdfs
+                    ? pdfUploadProgress && pdfUploadProgress.total > 1
+                      ? `Uploading ${pdfUploadProgress.done} of ${pdfUploadProgress.total}...`
+                      : "Uploading..."
+                    : "Upload PDFs"}
                 </Button>
               </div>
             </div>
