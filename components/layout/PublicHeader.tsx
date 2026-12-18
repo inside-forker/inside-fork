@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSearch } from "@/hooks/useSearch";
@@ -15,6 +16,7 @@ import { useAuthLinks } from "@/lib/auth/return-to";
 import { useSupabaseUser } from "@/hooks/useSupabaseUser";
 import { isMemberAccount } from "@/lib/account/member";
 import { Container, Label } from "@/components/ds";
+import { siteSearchHref, useRegisteredPageSearch } from "@/lib/page-search";
 
 interface Profile {
   id: string;
@@ -104,11 +106,10 @@ function parentOf(pathname: string) {
 }
 
 /**
- * Phone back button for pages that aren't a bottom-bar tab. Goes to the
- * previous page if the visitor came from inside the site, otherwise to the
- * page's parent, so a deep link never sends them off the site.
+ * Back: the previous page if the visitor came from inside the site, otherwise
+ * the page's parent, so a deep link never sends them off the site.
  */
-function HeaderBack() {
+function useGoBack() {
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const firstPath = React.useRef(pathname);
@@ -118,9 +119,7 @@ function HeaderBack() {
     if (pathname !== firstPath.current) movedInSite.current = true;
   }, [pathname]);
 
-  if (TAB_PATHS.includes(pathname)) return null;
-
-  const goBack = () => {
+  return () => {
     const cameFromSite =
       movedInSite.current ||
       (typeof document !== "undefined" &&
@@ -128,6 +127,14 @@ function HeaderBack() {
     if (cameFromSite && window.history.length > 1) router.back();
     else router.push(parentOf(pathname));
   };
+}
+
+/** Phone back button for pages that aren't a bottom-bar tab. */
+function HeaderBack() {
+  const pathname = usePathname() ?? "";
+  const goBack = useGoBack();
+
+  if (TAB_PATHS.includes(pathname)) return null;
 
   return (
     <button
@@ -254,6 +261,71 @@ export function PublicHeader({
       );
   }, [setShowResults]);
 
+  // One search on every page (INSID-355): a page with its own list hands its
+  // search to this bar (lib/page-search), and typing filters that page in place.
+  const {
+    search: pageSearch,
+    change: changePageSearch,
+    submit: submitPageSearch,
+  } = useRegisteredPageSearch();
+  const [pageText, setPageText] = React.useState(pageSearch?.value ?? "");
+  const pageTextRef = React.useRef(pageText);
+  pageTextRef.current = pageText;
+  // Follow the page when it changes its own search (Clear filters, a new page).
+  React.useEffect(() => {
+    if (pageSearch && pageSearch.value !== pageTextRef.current) setPageText(pageSearch.value);
+  }, [pageSearch]);
+
+  const typePageSearch = (value: string) => {
+    setPageText(value);
+    changePageSearch(value);
+  };
+
+  // Phones: the search icon turns the header into the search bar.
+  const [phoneOpen, setPhoneOpen] = React.useState(false);
+  const phoneInputRef = React.useRef<HTMLInputElement>(null);
+  const deskInputRef = React.useRef<HTMLInputElement>(null);
+  const goBack = useGoBack();
+  React.useEffect(() => setPhoneOpen(false), [pathname]);
+  const phoneSearching =
+    !!pageSearch && (pageSearch.pinnedOpen || phoneOpen || pageSearch.value.trim() !== "");
+
+  const openPhoneSearch = () => {
+    if (!pageSearch) {
+      router.push("/search");
+      return;
+    }
+    // Render the field now, so focusing it inside the tap raises the keyboard.
+    flushSync(() => setPhoneOpen(true));
+    phoneInputRef.current?.focus();
+  };
+  const closePhoneSearch = () => {
+    if (pageSearch?.pinnedOpen) {
+      goBack();
+      return;
+    }
+    setPhoneOpen(false);
+    if (pageTextRef.current) typePageSearch("");
+  };
+
+  // A page that opens ready to type (/search without a query).
+  React.useEffect(() => {
+    if (!pageSearch?.autoFocus) return;
+    const wide = window.matchMedia("(min-width: 768px)").matches;
+    (wide ? deskInputRef : phoneInputRef).current?.focus();
+    // Only when the page first hands its search over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageSearch?.id]);
+
+  // Desktop: "Search all of Inside for …" under the bar while it filters a page.
+  const [deskFocused, setDeskFocused] = React.useState(false);
+  const offerSiteSearch = !!pageSearch && pageSearch.siteSearch && deskFocused && pageText.trim() !== "";
+
+  const submitPage = (value: string) => {
+    if (submitPageSearch) submitPageSearch(value);
+    else if (pageSearch?.siteSearch && value.trim()) router.push(siteSearchHref(value));
+  };
+
   const displayName =
     profile?.full_name || user?.email?.split("@")[0] || "User";
   const roleLabel =
@@ -265,15 +337,82 @@ export function PublicHeader({
       className="fixed inset-x-0 top-0 z-40 h-20 border-b border-border bg-background"
     >
       <Container className="h-full">
-        {/* Phones: back (off the tab pages) and logo left, actions right. The
-            bottom bar is the phone menu. */}
-        <div className="flex h-full items-center justify-between md:hidden">
+        {/* Phones, searching: back and the search bar fill the header. */}
+        {phoneSearching && (
+          <div role="search" className="flex h-full items-center gap-1 md:hidden">
+            <button
+              type="button"
+              onClick={closePhoneSearch}
+              aria-label={pageSearch?.pinnedOpen ? "Go back" : "Close search"}
+              className={cn(
+                "-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-control text-foreground transition-colors duration-fast ease-standard hover:bg-muted active:opacity-70",
+                focusRing,
+              )}
+            >
+              <ArrowLeft className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
+            </button>
+            <div className="group relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                ref={phoneInputRef}
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                aria-label={pageSearch?.placeholder}
+                placeholder={pageSearch?.placeholder}
+                value={pageText}
+                onFocus={() => setPhoneOpen(true)}
+                onChange={(e) => typePageSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  submitPageSearch?.(pageText);
+                  e.currentTarget.blur(); // design-lint-disable-line (closes the phone keyboard)
+                }}
+                className={cn(
+                  "h-11 w-full rounded-control border border-border bg-background pl-10 pr-11 font-ui text-body text-foreground placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none",
+                  focusRing,
+                )}
+              />
+              {pageText && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    typePageSearch("");
+                    phoneInputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground transition-colors duration-fast hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Phones: back (off the tab pages) and logo left, search and actions
+            right. The bottom bar is the phone menu. */}
+        <div className={cn("h-full items-center justify-between md:hidden", phoneSearching ? "hidden" : "flex")}>
           <div className="flex min-w-0 items-center gap-1">
             <HeaderBack />
             <HeaderLogo />
           </div>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={openPhoneSearch}
+              aria-label={pageSearch?.placeholder ?? "Search"}
+              className={cn(
+                "inline-flex size-11 shrink-0 items-center justify-center rounded-control text-foreground transition-colors duration-fast ease-standard hover:bg-muted active:opacity-70",
+                focusRing,
+              )}
+            >
+              <Search className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
+            </button>
             {isSuperAdmin && <SecurityAlertsBadge />}
             {user && <NotificationBell variant="mobile" />}
             {!user && (
@@ -307,20 +446,32 @@ export function PublicHeader({
                 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors duration-fast ease-standard group-focus-within:text-foreground"
               />
               <input
+                ref={deskInputRef}
                 id="main-header-search"
                 name="main-header-search"
                 type="text"
                 autoComplete="off"
-                aria-label="Search Karachi"
-                placeholder="Find restaurants, places, events in Karachi..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label={pageSearch?.placeholder ?? "Search Karachi"}
+                placeholder={pageSearch?.placeholder ?? "Find restaurants, places, events in Karachi..."}
+                value={pageSearch ? pageText : searchQuery}
+                onChange={(e) =>
+                  pageSearch ? typePageSearch(e.target.value) : setSearchQuery(e.target.value)
+                }
                 onKeyDown={(e) => {
+                  if (pageSearch) {
+                    if (e.key === "Enter") submitPage(pageText);
+                    if (e.key === "Escape") e.currentTarget.blur(); // design-lint-disable-line (Escape leaves the bar)
+                    return;
+                  }
                   if (e.key === "Enter" && searchQuery.trim()) {
                     router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
                   }
                 }}
                 onFocus={() => {
+                  if (pageSearch) {
+                    setDeskFocused(true);
+                    return;
+                  }
                   if (showDiscoveryPanel) {
                     setIsDiscoveryOpen(true);
                   }
@@ -329,6 +480,10 @@ export function PublicHeader({
                   }
                 }}
                 onBlur={(e) => {
+                  if (pageSearch) {
+                    setDeskFocused(false);
+                    return;
+                  }
                   const relatedTarget = e.relatedTarget as HTMLElement | null;
 
                   // Delay to allow clicks inside the discovery panel to register
@@ -359,17 +514,46 @@ export function PublicHeader({
                   }, 200);
                 }}
                 className={cn(
-                  "h-11 w-full rounded-control border border-border bg-background pl-11 pr-4 font-ui text-small text-foreground placeholder:text-muted-foreground",
+                  "h-11 w-full rounded-control border border-border bg-background pl-11 pr-11 font-ui text-small text-foreground placeholder:text-muted-foreground",
                   "transition-colors duration-fast ease-standard hover:border-foreground/30",
                   focusRing,
                 )}
               />
+              {pageSearch && pageText && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => typePageSearch("")}
+                  aria-label="Clear search"
+                  className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground transition-colors duration-fast hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
+              {offerSiteSearch && (
+                <div className="absolute inset-x-0 top-full z-50 mt-2 rounded-media border border-border bg-background p-2 shadow-overlay">
+                  <Link
+                    href={siteSearchHref(pageText)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    className={cn(
+                      "flex min-h-12 items-center gap-2.5 rounded-control bg-muted px-3 font-ui text-small transition-colors duration-fast ease-standard hover:bg-border",
+                      focusRing,
+                    )}
+                  >
+                    <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                      Search all of Inside for “{pageText.trim()}”
+                    </span>
+                    <span className="shrink-0 text-muted-foreground">Enter ↵</span>
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Discovery Panel - positioned relative to the full header */}
           <PremiumDiscoveryPanel
-            isOpen={showDiscoveryPanel && (isDiscoveryOpen || showResults)}
+            isOpen={!pageSearch && showDiscoveryPanel && (isDiscoveryOpen || showResults)}
             onClose={() => {
               setIsDiscoveryOpen(false);
               setShowResults(false);

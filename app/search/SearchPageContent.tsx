@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { BookOpen, Loader2, MapPin, Search, Star, X } from "lucide-react";
+import { BookOpen, Loader2, MapPin, Search, Star } from "lucide-react";
 import { EventBannerCard } from "@/components/events/EventBannerCard";
 import {
   formatDistance,
@@ -13,6 +13,7 @@ import {
   type SearchEntityType,
   type SearchResult,
 } from "@/hooks/useSearch";
+import { usePageSearch } from "@/lib/page-search";
 import type { EventBanner } from "@/lib/events/list";
 import type { LandingCategory } from "@/lib/homepage/landing";
 import { findHomepageArea } from "@/lib/homepage/areas";
@@ -230,7 +231,6 @@ export default function SearchPageContent({
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const urlQuery = searchParams.get("q");
   const urlType = (searchParams.get("type") ?? "all").toLowerCase();
@@ -301,25 +301,28 @@ export default function SearchPageContent({
     router.replace(`/search?${params.toString()}`, { scroll: false });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
+  // The header bar is this page's search field (INSID-355).
+  usePageSearch({
+    placeholder: "Places, events, guides",
+    value: searchQuery,
+    onChange: (value) => {
+      setSearchQuery(value);
+      if (!value.trim()) updateUrl({ q: "" });
+    },
+    onSubmit: (value) => {
+      if (!value.trim()) return;
       setShowResults(true);
-      updateUrl({ q: searchQuery.trim() });
-      inputRef.current?.blur(); // design-lint-disable-line (closes the phone keyboard)
-    }
-  };
+      updateUrl({ q: value.trim() });
+    },
+    siteSearch: false,
+    pinnedOpen: true,
+    autoFocus: !urlQuery,
+  });
 
   const runSearch = (term: string) => {
     setSearchQuery(term);
     setShowResults(true);
     updateUrl({ q: term });
-  };
-
-  const clearSearch = () => {
-    setSearchQuery("");
-    updateUrl({ q: "" });
-    inputRef.current?.focus();
   };
 
   const handleTab = (type: SearchEntityType) => {
@@ -495,46 +498,7 @@ export default function SearchPageContent({
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
       <div className={cn(WRAP, "pb-12 pt-4 lg:pb-16 lg:pt-8")}>
-        <form role="search" onSubmit={handleSubmit} className="flex items-center gap-3 lg:gap-6">
-          <h1 className="shrink-0 text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9">Search</h1>
-          <div className="relative flex min-w-0 flex-1 items-center rounded-full bg-muted focus-within:ring-2 focus-within:ring-primary lg:max-w-[720px]">
-            <label htmlFor="search-input" className="sr-only">
-              Search places, events and guides
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground lg:left-5 lg:h-5 lg:w-5"
-              aria-hidden="true"
-            />
-            <input
-              ref={inputRef}
-              id="search-input"
-              type="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              autoFocus={!urlQuery}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Places, events, guides"
-              className="h-11 w-full min-w-0 bg-transparent pl-10 pr-2 text-body text-foreground outline-none placeholder:text-muted-foreground lg:h-14 lg:pl-[52px] lg:text-[17px] [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                aria-label="Clear search"
-                className="flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors duration-fast hover:text-foreground"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="submit"
-              className="mr-1.5 hidden h-11 shrink-0 items-center rounded-full bg-primary px-6 text-body font-semibold text-primary-foreground transition-opacity duration-fast hover:opacity-90 lg:flex"
-            >
-              Search
-            </button>
-          </div>
-        </form>
+        <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9">Search</h1>
 
         {hasQuery && (
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 lg:mt-5">

@@ -30,7 +30,7 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - No large pink slabs.
   - Exception (INSID-273): on phones the homepage headline's cycling last word is pink, on a cream sticker with its app icon. It runs once and stops on "Karachi.".
 - **Visual, not texty.** Lead with real photos, banners, colour and shape. Keep details to one or two lines, and keep descriptions short and clamped. Stacked text blocks, grey label/value boxes and a heading over every block read as "dumped".
-- **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions. On phones, the page title and search share one row.
+- **Compact.** People should see many items and their prices without much scrolling. Nothing oversized, no long descriptions.
 - **Hairlines, not outlines.** Borders are 1px `border-border` (#E5E7EB) or none. Never 2px ink outlines.
 - **The member account works like the app's Profile tab** (INSID-347, 17 Dec 2026, round 3 B). The pill tabs and the account drawer confused people, so members get one list instead.
   - The phone Profile tab and the desktop header avatar open /dashboard. It shows an ink member card (avatar, name, city and member since, rank and XP bar, an outline Edit profile), then one list: My tickets, Saved places, My reviews, Achievements. Under "Settings & support" come Settings, Help & contact, About and Policies, then Log out and a red Delete account.
@@ -49,12 +49,16 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - The footer has no Delete account link. It lives only on the Profile list.
 - **One spacing rhythm on every page** (INSID-344, 16 Dec 2026). Section padding/margins and page-header padding/margins are the same on all pages, so the distance between sections looks the same wherever you are. Don't tune spacing per page. These values come from /events, /discounts, /listings and /search, which already share them:
   - **Page frame:** `mx-auto w-full max-w-[1200px] px-5 lg:px-8`.
-  - **Page header:** starts `pt-4 lg:pt-8` below the site header. The title is `text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9`. On phones it shares one row with search (see Compact). Leave `mt-4 lg:mt-6` between the header row and the first section.
+  - **Page header:** starts `pt-4 lg:pt-8` below the site header. The title is `text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9`. Leave `mt-4 lg:mt-6` between the header row and the first section.
   - **Between sections:** 32px on phones and 48px on desktop. A section on white gets `pt-8 lg:pt-12`. A coloured band (ink, cream or muted) gets `py-8 lg:py-12`, so it has the same distance on both sides.
   - **Section header:** the title is `text-[17px] font-bold leading-[22px] tracking-[-0.01em] lg:text-xl lg:leading-[26px]`, with an optional count or link on the right, and `mb-3 lg:mb-4` before the content.
   - **Page end:** `pb-12 lg:pb-16` after the last section.
   - The homepage, account pages (/dashboard), event and place pages still differ. Bring each into line when it is next touched. Don't fix them as a side effect of unrelated work.
-- **Search is pinned, with a filter** (INSID-337, 9 Dec 2026). On every page, one search bar stays stuck to the top with a filter button beside it, following the app's flow. It replaces the phone bottom search pill (INSID-305). Its exact form waits on the round 2 pick on the search canvas.
+- **One search, in the site header** (INSID-355, 18 Dec 2026, search round 3 C). Pages never have a search field of their own, the homepage hero included.
+  - A page with its own list (/events, /discounts, /listings, category pages, /search) hands its search to the header with `usePageSearch` (`lib/page-search.ts`), so the header bar filters that page in place and shows its placeholder ("Search events"). Other pages get the site-wide search.
+  - Phones: the header is one slim row (logo, search icon, bell or Login/Join). The icon turns the header into the search bar with a back arrow. On a list page the first row under its filters is "Search all of Inside for …" (`SearchEverywhere`); elsewhere the icon opens /search, where the bar stays open.
+  - Desktop: the header bar is the search. While it filters a page, focusing it offers "Search all of Inside for …", and Enter goes there.
+  - Pages keep their title and filter menus at the top. There is no bottom search pill (INSID-305 removed).
 - **No carousels on the landing page.**
   - The homepage (`/`) has no carousels, hero sliders or horizontal scroll rows. It uses grids, photo bentos and short stacks.
   - Other pages may use a carousel where it helps.
@@ -77,7 +81,7 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - The % comes first on every card, at normal text size (about 14 to 20px), never as a giant display number. Make big discounts stand out through shape or colour, not type size.
   - Lead with the discount, not the rupee saving, and don't sort by saving by default.
   - **/discounts is a browse page at /events scale** (round 12, direction C, 23 Nov 2026). Round 9's Y used the homepage's marketing scale (48px headings, a hero deal photo, deep padding) and looked awful built.
-    - The top is the /events top on white: the title and search, then the grey filter pills.
+    - The top is the /events top on white: the title, then the grey filter pills.
     - Saved cards are a small strip of card art on white (All discounts, Both cards, each card, then Add), with a pink ring on the picked one and one line under it ("Both cards · 525 offers · Edit cards"). Guests see bank logos, the offer count and a pink "Add your card".
     - Half off or more sits on a short black band that holds only those deals, as a sideways row (3 to 4 across on desktop, with arrows).
     - 40% off is a sideways row of smaller cards on white, and the rest are rows with the photo on the left.

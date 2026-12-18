@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { Section } from "@/components/ds";
 import { EventBannerCard } from "@/components/events/EventBannerCard";
 import { FilterMenu } from "@/components/events/list/FilterMenu";
-import { SearchDock } from "@/components/layout/SearchDock";
+import { SearchEverywhere } from "@/components/layout/SearchEverywhere";
+import { usePageSearch } from "@/lib/page-search";
 import type { EventListItem } from "@/lib/events/list";
 import { cn } from "@/lib/utils";
 import type { WebAd } from "@/lib/ads/web";
@@ -104,7 +104,7 @@ interface Menu {
 }
 
 /**
- * /events: the search, the filter pills, one spotlight event on a short ink
+ * /events: the filter pills (the header bar searches this list, INSID-355), one spotlight event on a short ink
  * band, then the banner wall. Phones stack the banners; from lg they sit in
  * justified rows (each banner grows by its aspect ratio, so a row shares one
  * height and nothing is cropped).
@@ -131,6 +131,12 @@ export function EventsBrowser({
   const [filters, setFilters] = useState<EventFilters>(initialFilters);
   const update = (patch: Partial<EventFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clear = () => setFilters(NO_FILTERS);
+
+  usePageSearch({
+    placeholder: "Search events",
+    value: filters.search,
+    onChange: (search) => update({ search }),
+  });
 
   // Keep the URL in step so a filtered list can be shared or reloaded.
   useEffect(() => {
@@ -159,7 +165,6 @@ export function EventsBrowser({
     items.filter((item) => matchesFilters(item, { ...filters, [dimension]: value }, today)).length;
 
   const filtered = Boolean(filters.search.trim() || filters.when || filters.area || filters.type || filters.price);
-  const menusActive = menus.some((menu) => filters[menu.dimension]);
 
   const filterMenus = menus.map((menu) => (
     <FilterMenu
@@ -188,26 +193,12 @@ export function EventsBrowser({
             <span className="hidden lg:inline">Events in Karachi</span>
           </h1>
 
-          <label className="relative order-2 min-w-0 flex-1 lg:order-3 lg:ml-auto lg:w-[300px] lg:flex-none">
-            <span className="sr-only">Search events</span>
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id="events-search"
-              type="search"
-              value={filters.search}
-              onChange={(e) => update({ search: e.target.value })}
-              placeholder="Search events"
-              className="h-10 w-full rounded-full bg-muted pl-10 pr-4 text-small text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary lg:h-[42px]"
-            />
-          </label>
-
-          <div role="group" aria-label="Filter events" className="order-3 flex w-full flex-wrap gap-2 lg:order-2 lg:ml-4 lg:w-auto">
+          <div role="group" aria-label="Filter events" className="order-2 flex w-full flex-wrap gap-2 lg:ml-4 lg:w-auto">
             {filterMenus}
           </div>
         </div>
+
+        <SearchEverywhere query={filters.search} className="mt-2" />
 
         {filtered && (
           <div className="mt-2.5 flex items-center gap-3 text-data lg:mt-3.5 lg:text-small" aria-live="polite">
@@ -225,16 +216,6 @@ export function EventsBrowser({
         )}
 
       </div>
-
-      <SearchDock
-        inputId="events-search"
-        placeholder="Search events"
-        value={filters.search}
-        filters={filterMenus}
-        filtersActive={menusActive}
-        filterKey={menus.map((menu) => filters[menu.dimension] ?? "").join("|")}
-        onClearFilters={() => update({ when: null, area: null, type: null, price: null })}
-      />
 
       {spotlight && <Spotlight item={spotlight} />}
 

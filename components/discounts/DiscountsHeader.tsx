@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Container } from "@/components/ds";
 import { cn } from "@/lib/utils";
 import type { DiscountBank, DiscountTab, SavedCardSummary } from "@/lib/discounts/types";
@@ -14,26 +14,6 @@ const offers = (n: number) => `${fmt(n)} ${n === 1 ? "offer" : "offers"}`;
 
 /** The page column, the same as /events. */
 export const DISCOUNTS_WRAP = "max-w-[1200px] px-5 sm:px-5 lg:px-8";
-
-function SearchField({ value, onChange, className }: { value: string; onChange: (value: string) => void; className?: string }) {
-  return (
-    <label className={cn("relative block min-w-0", className)}>
-      <span className="sr-only">Search discounts</span>
-      <Search
-        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <input
-        id="discounts-search"
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Search discounts"
-        className="h-10 w-full rounded-full bg-muted pl-10 pr-4 text-small text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary lg:h-[42px]"
-      />
-    </label>
-  );
-}
 
 function CardArt({ card, bank, className }: { card: SavedCardSummary; bank: DiscountBank | undefined; className?: string }) {
   return (
@@ -254,8 +234,8 @@ function AddCardLine({
 }
 
 /**
- * The top of /discounts on white, built like /events: the title, search and
- * filter menus, then the reader's cards as a small strip of card art (or one
+ * The top of /discounts on white, built like /events: the title and filter
+ * menus (the header bar searches this page, INSID-355), then the reader's cards as a small strip of card art (or one
  * Add your card line). `children` holds the filter status and errors.
  */
 export function DiscountsHeader({
@@ -265,8 +245,6 @@ export function DiscountsHeader({
   cards,
   allCardsCount,
   stats,
-  search,
-  onSearch,
   onShowAll,
   onPickCard,
   onAddCard,
@@ -284,8 +262,6 @@ export function DiscountsHeader({
   cards: SavedCardSummary[];
   allCardsCount: number;
   stats: { offers: number; banks: number };
-  search: string;
-  onSearch: (value: string) => void;
   onShowAll: () => void;
   onPickCard: (cardVariantId: number | null) => void;
   onAddCard: () => void;
@@ -305,15 +281,10 @@ export function DiscountsHeader({
           <span className="lg:hidden">Discounts</span>
           <span className="hidden lg:inline">Discounts in Karachi</span>
         </h1>
-        <SearchField
-          value={search}
-          onChange={onSearch}
-          className="order-2 flex-1 lg:order-3 lg:ml-auto lg:w-[300px] lg:flex-none"
-        />
         <div
           role="group"
           aria-label="Filter discounts"
-          className="order-3 flex w-full flex-wrap gap-2 lg:order-2 lg:ml-4 lg:w-auto"
+          className="order-2 flex w-full flex-wrap gap-2 lg:ml-4 lg:w-auto"
         >
           {filters}
         </div>

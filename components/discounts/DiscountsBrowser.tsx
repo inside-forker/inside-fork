@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Container, Section } from "@/components/ds";
 import { FilterMenu, type FilterMenuOption } from "@/components/events/list/FilterMenu";
-import { SearchDock } from "@/components/layout/SearchDock";
+import { SearchEverywhere } from "@/components/layout/SearchEverywhere";
+import { usePageSearch } from "@/lib/page-search";
 import { useAuthLinks } from "@/lib/auth/return-to";
 import { AUTH_CHANGED_EVENT } from "@/lib/auth/client-events";
 import { cn } from "@/lib/utils";
@@ -308,6 +309,7 @@ export function DiscountsBrowser({
 
   const [view, setView] = useState<DiscountView>(initialView);
   const [search, setSearch] = useState(initialView.filters.search);
+  usePageSearch({ placeholder: "Search discounts", value: search, onChange: setSearch });
   const [data, setData] = useState<DiscountsResult>(initialData);
   const [more, setMore] = useState(firstMore);
   const [moreLoading, setMoreLoading] = useState(NO_TIERS);
@@ -495,7 +497,6 @@ export function DiscountsBrowser({
     },
   ];
 
-  const menusActive = menus.some((m) => view.filters[m.key]);
   const filterMenus = menus.map((m) => (
     <FilterMenu
       key={m.key}
@@ -534,8 +535,6 @@ export function DiscountsBrowser({
         cards={data.cards}
         allCardsCount={data.allCardsCount}
         stats={data.stats}
-        search={search}
-        onSearch={setSearch}
         onShowAll={showAll}
         onPickCard={showForYou}
         onAddCard={() => setCardsMode("add")}
@@ -546,6 +545,7 @@ export function DiscountsBrowser({
         addCardHref={addCardHref}
         filters={filterMenus}
       >
+        <SearchEverywhere query={search} className="mt-3" />
         {filtersActive && (
           <div className="mt-2.5 flex items-center gap-3 text-data lg:mt-3.5 lg:text-small" aria-live="polite">
             <span className="font-semibold">
@@ -576,16 +576,6 @@ export function DiscountsBrowser({
           </p>
         )}
       </DiscountsHeader>
-
-      <SearchDock
-        inputId="discounts-search"
-        placeholder="Search discounts"
-        value={search}
-        filters={filterMenus}
-        filtersActive={menusActive}
-        filterKey={menus.map((m) => view.filters[m.key] ?? "").join("|")}
-        onClearFilters={() => setFilters({ bank: null, card: null, category: null, area: null })}
-      />
 
       {total === 0 ? (
         <Container className={cn(DISCOUNTS_WRAP, busy, "py-16 text-center lg:py-24")}>

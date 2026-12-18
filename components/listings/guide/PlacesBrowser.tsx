@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, Search } from "lucide-react";
+import { ArrowDown } from "lucide-react";
+import { SearchEverywhere } from "@/components/layout/SearchEverywhere";
+import { usePageSearch } from "@/lib/page-search";
 import { FilterMenu } from "@/components/events/list/FilterMenu";
 import { PlanBand } from "@/components/listings/guide/PlanBand";
 import { PlaceRows } from "@/components/listings/guide/PlaceRows";
@@ -46,6 +48,7 @@ export function PlacesBrowser({
   const [data, setData] = useState(initialData);
   const [view, setView] = useState(initialData.view);
   const [search, setSearch] = useState(initialData.view.search);
+  usePageSearch({ placeholder: "Search places", value: search, onChange: setSearch });
   const [loading, setLoading] = useState(false);
   const [moreLoading, setMoreLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,22 +150,7 @@ export function PlacesBrowser({
             <span className="hidden lg:inline">Places in Karachi</span>
           </h1>
 
-          <label className="relative order-2 min-w-0 flex-1 lg:order-3 lg:ml-auto lg:w-[300px] lg:flex-none">
-            <span className="sr-only">Search places</span>
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search places"
-              className="h-10 w-full rounded-full bg-muted pl-10 pr-4 text-small text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary lg:h-[42px]"
-            />
-          </label>
-
-          <div role="group" aria-label="Filter places" className="order-3 flex w-full flex-wrap gap-2 lg:order-2 lg:ml-4 lg:w-auto">
+          <div role="group" aria-label="Filter places" className="order-2 flex w-full flex-wrap gap-2 lg:ml-4 lg:w-auto">
             <FilterMenu
               title="All areas"
               anyLabel="All areas"
@@ -181,6 +169,7 @@ export function PlacesBrowser({
             />
           </div>
         </div>
+        <SearchEverywhere query={search} className="mt-2" />
       </div>
 
       <PlanBand selected={searching ? null : view.plan} onPick={pickPlan} />
