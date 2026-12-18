@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollToTopOnMount } from "@/components/shared/ScrollToTopOnMount";
 
 /**
  * Mirrors the event page: phones show the banner on its ink strip, then the
@@ -7,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function EventLoading() {
   return (
     <div className="bg-background">
+      <ScrollToTopOnMount />
       <div className="mx-auto w-full max-w-3xl px-5 pt-3 md:px-8 lg:max-w-[1200px] lg:pt-7">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10">
           <div>

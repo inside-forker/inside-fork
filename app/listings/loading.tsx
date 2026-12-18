@@ -1,4 +1,5 @@
 import { Section } from "@/components/ds";
+import { ScrollToTopOnMount } from "@/components/shared/ScrollToTopOnMount";
 
 const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
 
@@ -6,6 +7,7 @@ const WRAP = "mx-auto w-full max-w-[1200px] px-5 lg:px-8";
 export default function ListingsLoading() {
   return (
     <div className="min-h-screen bg-background" aria-busy="true" aria-label="Loading places">
+      <ScrollToTopOnMount />
       <div className={`${WRAP} pt-4 lg:pt-8`}>
         <div className="flex items-center gap-3">
           <span className="h-7 w-24 rounded-control bg-muted lg:h-9 lg:w-56" />
