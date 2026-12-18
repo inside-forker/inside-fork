@@ -37,7 +37,7 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - On phones each row opens its own page, and the header's back arrow returns to Profile. Pages have no in-page back link. From tablet width the list stays on the left with the open page beside it, its row solid pink, and /dashboard opens My tickets there.
   - Account pages are one column, with no side panels.
 - **No repeated items across account pages** (INSID-343, 16 Dec 2026). Every link or control in the member account area lives in one place only.
-  - The bell is the only way into the notifications inbox.
+  - The bell is the only way into the notifications inbox. In the site header it is a plain icon button, the same as the header's search button (no border or box), with a small pink count (INSID-249). Phones go straight to /dashboard/notifications; desktop opens a menu with the same rows as that page and "See all notifications".
   - Settings holds the notification switches and the password. Notification preferences are one on/off switch per kind, covering every channel. Never show a Push/Email/In-app switch grid.
   - Edit profile is the member's details only. Log out and Delete account are only on the Profile list.
 - **Settings & support pages** (INSID-350, 17 Dec 2026, round 4: A, with About from C). Help & contact and the policy pages use the 1200px frame and the spacing rhythm, not the app's narrow column. A white header (title and one line) comes first, then an ink band with the page's key facts (how to reach us, a policy's short version, About's mission and numbers), then the content on white. All three pages have the ink band.

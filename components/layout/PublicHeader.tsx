@@ -375,7 +375,7 @@ export function PublicHeader({
               <Search className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
             </button>
             {isSuperAdmin && <SecurityAlertsBadge />}
-            {user && <NotificationBell variant="mobile" />}
+            {user && <NotificationBell variant="mobile" plain />}
             {!user && (
               <>
                 <a href={loginHref} className={quietAction}>
@@ -469,7 +469,7 @@ export function PublicHeader({
 
           <div className="flex items-center justify-end gap-2">
             {isSuperAdmin && <SecurityAlertsBadge />}
-            {user && <NotificationBell variant="desktop" />}
+            {user && <NotificationBell variant="desktop" plain />}
 
             <div aria-hidden="true" className="mx-3 h-8 w-px bg-border" />
 

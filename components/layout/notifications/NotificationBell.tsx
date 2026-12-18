@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Bell } from "lucide-react";
 
@@ -15,10 +16,42 @@ import type { NotificationsFeedHandle } from "@/hooks/useNotificationsFeed";
 import { recordAnalyticsEvent } from "@/lib/analytics/client";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { FullScreenNotifications } from "./FullScreenNotifications";
+import { HeaderNotificationsMenu } from "./HeaderNotificationsMenu";
 
 interface NotificationBellProps {
   className?: string;
   variant?: "adaptive" | "mobile" | "desktop";
+  /**
+   * The site header's look (INSID-249): a plain icon button like the header's
+   * search button. Phones open /dashboard/notifications; desktop opens a
+   * menu with the account page's rows. Admin and the dashboard header keep
+   * the older bordered button.
+   */
+  plain?: boolean;
+}
+
+const PLAIN_BUTTON =
+  "relative inline-flex size-11 shrink-0 items-center justify-center rounded-control text-foreground transition-colors duration-fast ease-standard hover:bg-muted active:opacity-70 data-[state=open]:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+function plainLabel(unread: number) {
+  return unread > 0 ? `Notifications, ${formatUnreadCount(unread)} unread` : "Notifications";
+}
+
+/** The plain button's bell and its unread count. */
+function PlainBell({ unread }: { unread: number }) {
+  return (
+    <>
+      <Bell className="size-[22px]" strokeWidth={2.2} aria-hidden="true" />
+      {unread > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground ring-2 ring-background"
+        >
+          {formatUnreadCount(unread)}
+        </span>
+      )}
+    </>
+  );
 }
 
 const MAX_BADGE = 99;
@@ -33,9 +66,11 @@ function formatUnreadCount(count: number): string {
 function NotificationBellDesktop({
   feed,
   className,
+  plain = false,
 }: {
   feed: NotificationsFeedHandle;
   className?: string;
+  plain?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -97,6 +132,25 @@ function NotificationBellDesktop({
   }, [open]);
 
   const unread = feed.unreadCount;
+
+  if (plain) {
+    return (
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={plainLabel(unread)} className={cn(PLAIN_BUTTON, className)}>
+            <PlainBell unread={unread} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          sideOffset={12}
+          className="w-[400px] overflow-hidden rounded-media border border-border bg-background p-0 text-foreground shadow-overlay"
+        >
+          <HeaderNotificationsMenu feed={feed} onClose={() => setOpen(false)} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -202,6 +256,7 @@ function NotificationBellMobile({
 export function NotificationBell({
   className,
   variant = "adaptive",
+  plain = false,
 }: NotificationBellProps) {
   const feed = useNotificationsFeed({
     pageSize: 12,
@@ -215,12 +270,18 @@ export function NotificationBell({
     <div className={cn("flex items-center gap-0", className)}>
       {showMobile && (
         <div className={cn(variant === "mobile" ? "" : "md:hidden")}>
-          <NotificationBellMobile feed={feed} />
+          {plain ? (
+            <Link href="/dashboard/notifications" aria-label={plainLabel(feed.unreadCount)} className={PLAIN_BUTTON}>
+              <PlainBell unread={feed.unreadCount} />
+            </Link>
+          ) : (
+            <NotificationBellMobile feed={feed} />
+          )}
         </div>
       )}
       {showDesktop && (
         <div className={cn(variant === "desktop" ? "" : "hidden md:block")}>
-          <NotificationBellDesktop feed={feed} />
+          <NotificationBellDesktop feed={feed} plain={plain} />
         </div>
       )}
     </div>
