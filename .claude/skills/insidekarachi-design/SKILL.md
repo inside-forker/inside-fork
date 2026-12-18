@@ -45,6 +45,8 @@ The client set these during the November 2026 revamp rounds (homepage INSID-259,
   - Every visible heading (page title, section titles, policy sections) has an icon from the app's pack beside it (`components/shared/AppIcon`, `TITLE_ICON` / `SECTION_ICON`), the same icons as the Profile list. No Lucide icons beside headings or as list markers.
   - About is one compact page: the intro, the mission and numbers on the ink band (plain, hairline-divided, no cards), then the values and the business rows (side by side on desktop). Values show an app icon on a grey tile, never listing photos. No pink slab.
   - The account's Policies list shows each policy's app icon (as on the Profile list) and when it last changed.
+  - /get-listed follows the same structure (INSID-354, 18 Dec 2026): the title, one line and a pink "List my business", then how it works and the numbers on the ink band, then what you get beside the business rows, then the listing form on white (one form, no steps).
+  - The footer has no Delete account link. It lives only on the Profile list.
 - **One spacing rhythm on every page** (INSID-344, 16 Dec 2026). Section padding/margins and page-header padding/margins are the same on all pages, so the distance between sections looks the same wherever you are. Don't tune spacing per page. These values come from /events, /discounts, /listings and /search, which already share them:
   - **Page frame:** `mx-auto w-full max-w-[1200px] px-5 lg:px-8`.
   - **Page header:** starts `pt-4 lg:pt-8` below the site header. The title is `text-[22px] font-bold leading-7 tracking-[-0.02em] lg:text-3xl lg:leading-9`. On phones it shares one row with search (see Compact). Leave `mt-4 lg:mt-6` between the header row and the first section.

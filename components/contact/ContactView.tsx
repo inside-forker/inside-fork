@@ -34,9 +34,9 @@ const CHANNELS: { icon: LucideIcon; title: string; value: string; hint: string; 
   },
 ];
 
-const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-const normalizePakPhone = (raw?: string): string | null => {
+export const normalizePakPhone = (raw?: string): string | null => {
   if (!raw) return null;
   const s = String(raw).replace(/[^0-9+]/g, "");
   const digits = s.replace(/^\+/, "");
@@ -46,7 +46,7 @@ const normalizePakPhone = (raw?: string): string | null => {
   return null;
 };
 
-const formatPakPhone = (value: string) => {
+export const formatPakPhone = (value: string) => {
   if (!value) return "";
   let s = value.replace(/[^0-9+]/g, "");
   s = s.replace(/\++/g, "+");
@@ -81,10 +81,11 @@ function validateField(field: Field, value: string): string {
   }
 }
 
-const INPUT =
+export const INPUT =
   "w-full rounded-control border border-border bg-background px-3.5 text-body text-foreground outline-none transition-colors duration-fast placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 aria-[invalid=true]:border-destructive";
 
-function TextField({
+/** A labelled text input or textarea with its error under it. Shared with /get-listed. */
+export function TextField({
   id,
   label,
   hint,
@@ -92,7 +93,7 @@ function TextField({
   multiline = false,
   ...props
 }: {
-  id: Field;
+  id: string;
   label: string;
   hint?: string;
   error?: string;

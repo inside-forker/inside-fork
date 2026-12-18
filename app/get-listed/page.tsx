@@ -1,8 +1,5 @@
 import { Metadata } from "next";
-import { GetListedHero } from "@/components/get-listed/GetListedHero";
-import { GetListedBenefits } from "@/components/get-listed/GetListedBenefits";
-import { GetListedForm } from "@/components/get-listed/GetListedForm";
-import { BusinessCTASection } from "@/components/get-listed/BusinessCTASection";
+import { GetListedView } from "@/components/get-listed/GetListedView";
 
 export const metadata: Metadata = {
   title: "Get Listed - Inside Karachi | Grow Your Business",
@@ -24,19 +21,5 @@ export const metadata: Metadata = {
 };
 
 export default function GetListedPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Hero section */}
-      <GetListedHero />
-
-      {/* Benefits Section */}
-      <GetListedBenefits />
-
-      {/* Business Listing Form */}
-      <GetListedForm />
-
-      {/* Final CTA Section */}
-      <BusinessCTASection />
-    </div>
-  );
+  return <GetListedView />;
 }
