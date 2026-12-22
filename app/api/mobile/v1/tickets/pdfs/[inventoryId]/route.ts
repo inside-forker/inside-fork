@@ -5,6 +5,7 @@ import { enforceMobileRateLimit } from "@/lib/mobile/rate-limit";
 import { MobileApiError } from "@/lib/mobile/errors";
 import { query } from "@/lib/db";
 import { getObjectBuffer } from "@/lib/storage/spaces";
+import { buildPdfContentDisposition } from "@/lib/ticketing/pdf-inventory";
 import { isBookingPaid } from "@/lib/mobile/commerce";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export const GET = mobileRoute(async (request: NextRequest, context) => {
     status: 200,
     headers: {
       "Content-Type": contentType || "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename.replace(/"/g, "")}"`,
+      "Content-Disposition": buildPdfContentDisposition("attachment", filename),
       "Cache-Control": "private, no-store",
     },
   });

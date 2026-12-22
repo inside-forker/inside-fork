@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getObjectBuffer } from "@/lib/storage/spaces";
 import { captureRouteError } from "@/lib/sentry/captureRouteError";
+import { buildPdfContentDisposition } from "@/lib/ticketing/pdf-inventory";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": contentType || "application/pdf",
-        "Content-Disposition": `attachment; filename="${filename.replace(/"/g, "")}"`,
+        "Content-Disposition": buildPdfContentDisposition("attachment", filename),
         "Cache-Control": "private, no-store",
       },
     });

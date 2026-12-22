@@ -236,3 +236,23 @@ export function toPublicPdfTicket(row: AssignedPdfTicket) {
     download_path: `/api/bookings/${row.booking_id}/ticket-pdfs/${row.id}`,
   };
 }
+
+/**
+ * Build an HTTP-header-safe Content-Disposition value.
+ * Node/Undici Headers reject non-Latin1 characters (e.g. en-dash U+2013 in filenames)
+ * with a ByteString TypeError, so we normalize the quoted fallback to ASCII and
+ * preserve the full UTF-8 filename via RFC 5987 `filename*`.
+ */
+export function buildPdfContentDisposition(
+  disposition: "inline" | "attachment",
+  filename: string,
+): string {
+  const cleaned = filename.replace(/["\r\n]/g, "").trim() || "ticket.pdf";
+  const asciiFallback =
+    cleaned
+      .replace(/[\u2012\u2013\u2014\u2015]/g, "-")
+      .replace(/[^\x20-\x7E]/g, "_")
+      .trim() || "ticket.pdf";
+  const encoded = encodeURIComponent(cleaned);
+  return `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
+}

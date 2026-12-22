@@ -8,6 +8,7 @@ import {
   requirePdfInventoryUnlock,
 } from "@/lib/ticketing/pdf-inventory-gate";
 import { captureRouteError } from "@/lib/sentry/captureRouteError";
+import { buildPdfContentDisposition } from "@/lib/ticketing/pdf-inventory";
 
 export const dynamic = "force-dynamic";
 
@@ -76,7 +77,10 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": contentType || "application/pdf",
-        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${filename.replace(/"/g, "")}"`,
+        "Content-Disposition": buildPdfContentDisposition(
+          inline ? "inline" : "attachment",
+          filename,
+        ),
         "Cache-Control": "private, no-store",
       },
     });
