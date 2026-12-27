@@ -7,6 +7,11 @@ import {
   normalizeStringList,
   parseEventExtras,
 } from "@/lib/events/event-extras";
+import {
+  normalizeTicketingType,
+  sanitizeExternalUrl,
+  validateTicketingType,
+} from "@/lib/events/ticketing-type";
 
 const ADMIN_ROLES = ["admin", "super_admin", "lister"];
 
@@ -160,7 +165,9 @@ export async function GET(
       `SELECT layout_image_url, parchi_enabled, parchi_discount_percent,
               payment_processing_fee_percentage, payment_processing_fee_fixed,
               platform_fee_percentage, platform_fee_fixed,
-              lineup, setting_tags, amenities, restrictions
+              lineup, setting_tags, amenities, restrictions,
+              ticketing_type::text AS ticketing_type,
+              external_ticket_url, external_social_url
        FROM events WHERE id = $1`,
       [eventId]
     );
@@ -175,6 +182,9 @@ export async function GET(
         setting_tags: extras.eventInfo.setting_tags,
         amenities: extras.eventInfo.amenities,
         restrictions: extras.eventInfo.restrictions,
+        ticketing_type: normalizeTicketingType(layoutRows[0]?.ticketing_type),
+        external_ticket_url: layoutRows[0]?.external_ticket_url ?? null,
+        external_social_url: layoutRows[0]?.external_social_url ?? null,
         parchi_enabled: layoutRows[0]?.parchi_enabled === true,
         parchi_discount_percent:
           layoutRows[0]?.parchi_discount_percent != null
@@ -279,6 +289,9 @@ export async function PATCH(
       setting_tags,
       amenities,
       restrictions,
+      ticketing_type,
+      external_ticket_url,
+      external_social_url,
       parchi_enabled,
       parchi_discount_percent,
       payment_processing_fee_percentage,
@@ -359,6 +372,49 @@ export async function PATCH(
     if (restrictions !== undefined) {
       updateParams.push(normalizeStringList(restrictions));
       setClauses.push(`restrictions = $${updateParams.length}::text[]`);
+    }
+    if (
+      ticketing_type !== undefined ||
+      external_ticket_url !== undefined ||
+      external_social_url !== undefined
+    ) {
+      const { rows: currentRows } = await query(
+        `SELECT ticketing_type::text AS ticketing_type, external_ticket_url, external_social_url
+         FROM events WHERE id = $1 LIMIT 1`,
+        [eventId]
+      );
+      const current = currentRows[0] ?? {};
+      const nextType =
+        ticketing_type !== undefined
+          ? normalizeTicketingType(ticketing_type)
+          : normalizeTicketingType(current.ticketing_type);
+      const nextTicketUrl =
+        nextType === "external_social"
+          ? external_ticket_url !== undefined
+            ? sanitizeExternalUrl(external_ticket_url)
+            : sanitizeExternalUrl(current.external_ticket_url)
+          : null;
+      const nextSocialUrl =
+        nextType === "external_social"
+          ? external_social_url !== undefined
+            ? sanitizeExternalUrl(external_social_url)
+            : sanitizeExternalUrl(current.external_social_url)
+          : null;
+      const validationError = validateTicketingType({
+        ticketing_type: nextType,
+        external_ticket_url: nextTicketUrl,
+        external_social_url: nextSocialUrl,
+      });
+      if (validationError) {
+        return NextResponse.json(
+          { success: false, error: validationError },
+          { status: 400 },
+        );
+      }
+      updateParams.push(nextType);
+      setClauses.push(`ticketing_type = $${updateParams.length}::event_ticketing_type`);
+      pushField("external_ticket_url", nextTicketUrl);
+      pushField("external_social_url", nextSocialUrl);
     }
     if (parchi_enabled !== undefined)
       pushField("parchi_enabled", parchi_enabled === true);

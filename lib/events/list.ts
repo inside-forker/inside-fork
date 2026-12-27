@@ -26,8 +26,9 @@ export interface EventListItem extends EventFilterFields {
   /** "District19, Korangi", or null without a venue. */
   venue: string | null;
   organizer: string | null;
-  /** "Rs 2,500", "From Rs 2,550", "Free", or null without tickets. */
+  /** "Rs 2,500", "From Rs 2,550", "Free", "External", or null without tickets. */
   priceLabel: string | null;
+  ticketingType?: "inside_native" | "partner_prism" | "external_social";
   banner: EventBanner | null;
 }
 
@@ -118,6 +119,8 @@ export async function loadEventsList(city: City, now = new Date()): Promise<Even
     if (categorySlug && typeof r.category_name === "string") types.set(categorySlug, r.category_name);
     const range = prices.get(id);
 
+    const isExternal = r.ticketing_type === "external_social";
+
     return {
       id,
       slug: String(r.event_slug),
@@ -126,7 +129,12 @@ export async function loadEventsList(city: City, now = new Date()): Promise<Even
       whenLabel: `${formatEventDateLine(start, end)} · ${formatEventClock(start)}`,
       venue: eventVenueLabel(locationName, address),
       organizer: typeof r.organizer_name === "string" ? r.organizer_name : null,
-      priceLabel: eventPriceLabel(range),
+      priceLabel: isExternal ? "External" : eventPriceLabel(range),
+      ticketingType: isExternal
+        ? "external_social"
+        : r.ticketing_type === "partner_prism"
+          ? "partner_prism"
+          : "inside_native",
       banner: banners[i],
       firstDay: span?.first ?? 0,
       lastDay: span?.last ?? 0,

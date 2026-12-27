@@ -40,7 +40,8 @@ const EVENT_CARD_SQL_COLUMNS =
   "events_with_details.latitude, events_with_details.longitude, " +
   "events_with_details.category_id, c.name AS category_name, c.slug AS category_slug, c.icon_name AS category_icon_name, " +
   "e.venue_id, v.name AS venue_name, v.rating AS venue_rating, e.layout_image_url, " +
-  "e.lineup, e.setting_tags, e.amenities, e.restrictions";
+  "e.lineup, e.setting_tags, e.amenities, e.restrictions, " +
+  "e.ticketing_type::text AS ticketing_type, e.external_ticket_url, e.external_social_url";
 
 /** `venue_id` isn't on the (untracked) view, so it's reached by joining back
  * to `events` by id rather than editing the view - same approach as the
@@ -225,23 +226,26 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
       best_offer: bestOffer,
     },
     images: images.map(toEventImage),
-    ticket_types: tickets.map((t) => {
-      const extra = t as unknown as Record<string, unknown>;
-      const maxPeople = normalizePeoplePerTicket(extra.people_per_ticket);
-      return {
-        ...toTicketType(t),
-        people_per_ticket: maxPeople,
-        // People required per ticket; the rest up to the max are optional.
-        min_people_per_ticket: normalizeMinPeople(
-          extra.min_people_per_ticket,
-          maxPeople,
-        ),
-        attendee_fields: mergeAttendeeFields(
-          extra.event_attendee_fields,
-          extra.attendee_fields,
-        ),
-      };
-    }),
+    ticket_types:
+      eventRow.ticketing_type === "external_social"
+        ? []
+        : tickets.map((t) => {
+            const extra = t as unknown as Record<string, unknown>;
+            const maxPeople = normalizePeoplePerTicket(extra.people_per_ticket);
+            return {
+              ...toTicketType(t),
+              people_per_ticket: maxPeople,
+              // People required per ticket; the rest up to the max are optional.
+              min_people_per_ticket: normalizeMinPeople(
+                extra.min_people_per_ticket,
+                maxPeople,
+              ),
+              attendee_fields: mergeAttendeeFields(
+                extra.event_attendee_fields,
+                extra.attendee_fields,
+              ),
+            };
+          }),
     parchi_offer: parchiOffer,
     // Student prices are for Parchi-app shoppers only (on the web), so the
     // Inside app gets no event-wide discount or slashed prices.

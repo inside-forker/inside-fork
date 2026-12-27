@@ -1,6 +1,7 @@
 import type { ParchiOffer } from "@/lib/parchi/discount";
 import type { AttendeeField } from "@/lib/ticketing/attendee-fields";
 import type { EventLineupArtist } from "@/components/events/detail/EventLineup";
+import type { EventTicketingType } from "@/lib/events/ticketing-type";
 
 // Admin event type matching events_with_details view (snake_case)
 export type AdminEvent = {
@@ -34,6 +35,12 @@ export type AdminEvent = {
   amenities?: string[];
   /** Restrictions shown under "Not allowed" (events.restrictions). */
   restrictions?: string[];
+  /** Event ticketing model (events.ticketing_type). */
+  ticketing_type?: EventTicketingType;
+  /** External organiser ticket URL for external_social events. */
+  external_ticket_url?: string | null;
+  /** External Instagram/social URL for external_social events. */
+  external_social_url?: string | null;
   /** Parchi student discount toggle (events.parchi_enabled). */
   parchi_enabled?: boolean;
   /** Event-wide Parchi % off (a ticket's parchi_price overrides it). */
@@ -85,6 +92,9 @@ export type Event = {
   // Editorial feature flags exposed from events_with_details
   is_featured?: boolean | null;
   featured_rank?: number | null;
+  ticketing_type?: EventTicketingType;
+  external_ticket_url?: string | null;
+  external_social_url?: string | null;
   images?: EventImage[];
 };
 

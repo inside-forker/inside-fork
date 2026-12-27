@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
     );
     const { rows: ticketTypes } = await query(
       `SELECT tt.id, tt.price, tt.original_price, tt.parchi_price, tt.parchi_original_price, tt.event_id, tt.name,
+              e.ticketing_type::text AS ticketing_type,
               ${studentPriceSql()} AS parchi_price
        FROM ticket_types tt JOIN events e ON e.id = tt.event_id
        WHERE tt.id = ANY($1::int[])`,
@@ -100,6 +101,13 @@ export async function POST(request: NextRequest) {
 
     if (!ticketTypes) {
       return NextResponse.json({ error: "Invalid tickets" }, { status: 400 });
+    }
+
+    if (ticketTypes.some((tt) => tt.ticketing_type === "external_social")) {
+      return NextResponse.json(
+        { error: "External events are booked on the organiser's site and cannot be booked on Inside." },
+        { status: 400 },
+      );
     }
 
     let subtotal = 0;

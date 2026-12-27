@@ -278,6 +278,9 @@ export type EventCardDTO = {
    * just empty) when the caller doesn't pass one in, e.g. the detail route. */
   attendees_preview?: AttendeePreviewDTO[];
   attendees_count?: number;
+  ticketing_type?: "inside_native" | "partner_prism" | "external_social";
+  external_ticket_url?: string | null;
+  external_social_url?: string | null;
 };
 
 /**
@@ -313,6 +316,9 @@ export type EventCardRow = Pick<
   venue_id?: number | null;
   venue_name?: string | null;
   venue_rating?: number | null;
+  ticketing_type?: "inside_native" | "partner_prism" | "external_social" | null;
+  external_ticket_url?: string | null;
+  external_social_url?: string | null;
 };
 
 /** Explicit column list for `events_with_details` - never use `*`. */
@@ -351,6 +357,15 @@ export function toEventCard(
     ...(row.venue_id !== undefined ? { venue_id: row.venue_id } : {}),
     ...(row.venue_name !== undefined ? { venue_name: row.venue_name } : {}),
     ...(row.venue_rating !== undefined ? { venue_rating: row.venue_rating } : {}),
+    ...(row.ticketing_type !== undefined && row.ticketing_type !== null
+      ? { ticketing_type: row.ticketing_type }
+      : {}),
+    ...(row.external_ticket_url !== undefined
+      ? { external_ticket_url: row.external_ticket_url }
+      : {}),
+    ...(row.external_social_url !== undefined
+      ? { external_social_url: row.external_social_url }
+      : {}),
     ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
     ...(priceRange !== undefined
       ? { from_price: priceRange.from, to_price: priceRange.to }

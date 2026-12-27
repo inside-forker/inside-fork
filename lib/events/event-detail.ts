@@ -9,6 +9,10 @@ import {
   type EventInfoLists,
   type EventLineupArtist,
 } from "@/lib/events/event-extras";
+import {
+  normalizeTicketingType,
+  sanitizeExternalUrl,
+} from "@/lib/events/ticketing-type";
 
 const FALLBACK_POSTER =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&h=800&fit=crop&crop=center&auto=format&q=80";
@@ -63,9 +67,9 @@ export async function loadEventDetail(slug: string): Promise<EventDetailData | n
   const poster = eventImages[0]?.url || FALLBACK_POSTER;
   const posterSize = await getImageSize(poster);
 
-  // Venue map, lineup, and "Good to know" lists aren't on the (untracked)
-  // events_with_details view. Fall back cleanly if the new columns aren't
-  // migrated yet.
+  // Venue map, ticketing model, lineup, and "Good to know" lists aren't on
+  // the (untracked) events_with_details view. Fall back cleanly if the newer
+  // columns aren't migrated yet.
   let venueMapUrl: string | null = null;
   let lineup: EventLineupArtist[] = [];
   let eventInfo: EventInfoLists = {
@@ -75,10 +79,16 @@ export async function loadEventDetail(slug: string): Promise<EventDetailData | n
   };
   try {
     const { rows } = await query(
-      `SELECT layout_image_url, lineup, setting_tags, amenities, restrictions FROM events WHERE id = $1`,
+      `SELECT layout_image_url, ticketing_type::text AS ticketing_type,
+              external_ticket_url, external_social_url,
+              lineup, setting_tags, amenities, restrictions
+       FROM events WHERE id = $1`,
       [event.id],
     );
     venueMapUrl = rows[0]?.layout_image_url ?? null;
+    event.ticketing_type = normalizeTicketingType(rows[0]?.ticketing_type);
+    event.external_ticket_url = sanitizeExternalUrl(rows[0]?.external_ticket_url);
+    event.external_social_url = sanitizeExternalUrl(rows[0]?.external_social_url);
     const extras = parseEventExtras(rows[0] as Record<string, unknown> | undefined);
     lineup = extras.lineup;
     eventInfo = extras.eventInfo;

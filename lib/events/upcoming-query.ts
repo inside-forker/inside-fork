@@ -27,7 +27,8 @@ export const EVENT_CARD_SQL_COLUMNS =
   "e.location_name, e.address, " +
   "e.latitude, e.longitude, " +
   "e.category_id, c.name AS category_name, c.slug AS category_slug, c.icon_name AS category_icon_name, " +
-  "e.venue_id, v.name AS venue_name, v.rating AS venue_rating";
+  "e.venue_id, v.name AS venue_name, v.rating AS venue_rating, " +
+  "e.ticketing_type::text AS ticketing_type, e.external_ticket_url, e.external_social_url";
 
 export type UpcomingPublishedEventRow = {
   event_id: number;
