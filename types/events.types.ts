@@ -1,5 +1,6 @@
 import type { ParchiOffer } from "@/lib/parchi/discount";
 import type { AttendeeField } from "@/lib/ticketing/attendee-fields";
+import type { EventLineupArtist } from "@/components/events/detail/EventLineup";
 
 // Admin event type matching events_with_details view (snake_case)
 export type AdminEvent = {
@@ -25,6 +26,14 @@ export type AdminEvent = {
   gate_assignment_mode?: "manual" | "auto";
   /** Venue / zone map image (events.layout_image_url). */
   layout_image_url?: string | null;
+  /** Event lineup performers in billing order (events.lineup). */
+  lineup?: EventLineupArtist[];
+  /** Setting tags shown in "Good to know" (events.setting_tags). */
+  setting_tags?: string[];
+  /** Amenities shown in "Good to know" (events.amenities). */
+  amenities?: string[];
+  /** Restrictions shown under "Not allowed" (events.restrictions). */
+  restrictions?: string[];
   /** Parchi student discount toggle (events.parchi_enabled). */
   parchi_enabled?: boolean;
   /** Event-wide Parchi % off (a ticket's parchi_price overrides it). */

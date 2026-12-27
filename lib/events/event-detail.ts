@@ -4,6 +4,11 @@ import { isPrismfestSlug, PRISMFEST_VENUE_MAP } from "@/lib/events/prismfest";
 import { getEventTicketTypes } from "@/lib/events/ticket-types";
 import { getParchiOffer, type ParchiOffer } from "@/lib/parchi/service";
 import { getImageSize, type ImageSize } from "@/lib/images/dimensions";
+import {
+  parseEventExtras,
+  type EventInfoLists,
+  type EventLineupArtist,
+} from "@/lib/events/event-extras";
 
 const FALLBACK_POSTER =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1200&h=800&fit=crop&crop=center&auto=format&q=80";
@@ -14,6 +19,8 @@ export interface EventDetailData {
   /** The poster's pixel size, so it renders uncropped without a layout jump. */
   posterSize: ImageSize | null;
   venueMapUrl: string | null;
+  lineup: EventLineupArtist[];
+  eventInfo: EventInfoLists;
   parchiOffer: ParchiOffer | null;
   ticketTypes: TicketType[];
 }
@@ -68,17 +75,36 @@ export async function loadEventDetail(slug: string): Promise<EventDetailData | n
   const poster = eventImages[0]?.url || FALLBACK_POSTER;
   const posterSize = await getImageSize(poster);
 
-  // Venue map isn't on the (untracked) events_with_details view. Prismfest's
-  // bundled image covers it until the layout_image_url migration has run.
+  // Venue map, lineup, and "Good to know" lists aren't on the (untracked)
+  // events_with_details view. Fall back cleanly if the new columns aren't
+  // migrated yet.
   let venueMapUrl: string | null = null;
+  let lineup: EventLineupArtist[] = [];
+  let eventInfo: EventInfoLists = {
+    setting_tags: [],
+    amenities: [],
+    restrictions: [],
+  };
   try {
     const { rows } = await query(
-      `SELECT layout_image_url FROM events WHERE id = $1`,
+      `SELECT layout_image_url, lineup, setting_tags, amenities, restrictions FROM events WHERE id = $1`,
       [event.id],
     );
     venueMapUrl = rows[0]?.layout_image_url ?? null;
+    const extras = parseEventExtras(rows[0] as Record<string, unknown> | undefined);
+    lineup = extras.lineup;
+    eventInfo = extras.eventInfo;
   } catch (error) {
-    console.error("Event venue map lookup failed:", error);
+    console.error("Event extras lookup failed, falling back to layout_image_url:", error);
+    try {
+      const { rows } = await query(
+        `SELECT layout_image_url FROM events WHERE id = $1`,
+        [event.id],
+      );
+      venueMapUrl = rows[0]?.layout_image_url ?? null;
+    } catch (innerError) {
+      console.error("Event venue map lookup failed:", innerError);
+    }
   }
   if (!venueMapUrl && isPrismfestSlug(event.slug)) venueMapUrl = PRISMFEST_VENUE_MAP;
 
@@ -98,5 +124,5 @@ export async function loadEventDetail(slug: string): Promise<EventDetailData | n
     console.error("[event page] Ticket lookup failed:", err);
   }
 
-  return { event, poster, posterSize, venueMapUrl, parchiOffer, ticketTypes };
+  return { event, poster, posterSize, venueMapUrl, lineup, eventInfo, parchiOffer, ticketTypes };
 }

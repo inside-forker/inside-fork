@@ -34,6 +34,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OrganizerSelect } from "./OrganizerSelect";
 import { EventGalleryUpload } from "./EventGalleryUpload";
 import { EventVenueMapUpload } from "./EventVenueMapUpload";
+import { EventExtrasFields } from "./EventExtrasFields";
+import { normalizeStringList } from "@/lib/events/event-extras";
+import type { EventLineupArtist } from "@/components/events/detail/EventLineup";
 import { TicketManagement } from "./TicketManagement";
 import { EventInvitesPanel } from "./EventInvitesPanel";
 import { v4 as uuidv4 } from "uuid";
@@ -88,6 +91,10 @@ export function EventModal({
     scanning_mode: "single",
     total_gates: "1",
     layout_image_url: "",
+    lineup: [] as EventLineupArtist[],
+    setting_tags_text: "",
+    amenities_text: "",
+    restrictions_text: "",
   });
 
   const [categories, setCategories] = React.useState<Category[]>([]);
@@ -202,6 +209,10 @@ export function EventModal({
         scanning_mode: "single",
         total_gates: "1",
         layout_image_url: "",
+        lineup: [],
+        setting_tags_text: "",
+        amenities_text: "",
+        restrictions_text: "",
       });
       setImages([]);
       setPendingImageDeletions(new Set());
@@ -240,6 +251,10 @@ export function EventModal({
         scanning_mode: "single",
         total_gates: "1",
         layout_image_url: "",
+        lineup: [],
+        setting_tags_text: "",
+        amenities_text: "",
+        restrictions_text: "",
       });
       setImages([]);
       setPendingImageDeletions(new Set());
@@ -300,6 +315,16 @@ export function EventModal({
               scanning_mode: eventData.scanning_mode || "single",
               total_gates: (eventData.total_gates || 1).toString(),
               layout_image_url: eventData.layout_image_url || "",
+              lineup: Array.isArray(eventData.lineup) ? eventData.lineup : [],
+              setting_tags_text: Array.isArray(eventData.setting_tags)
+                ? eventData.setting_tags.join(", ")
+                : "",
+              amenities_text: Array.isArray(eventData.amenities)
+                ? eventData.amenities.join(", ")
+                : "",
+              restrictions_text: Array.isArray(eventData.restrictions)
+                ? eventData.restrictions.join(", ")
+                : "",
             });
             setImages(eventData.images || []);
           }
@@ -750,6 +775,10 @@ export function EventModal({
         scanning_mode: formData.scanning_mode as "single" | "multi_gate",
         total_gates: Math.max(1, parseInt(formData.total_gates || "1", 10) || 1),
         layout_image_url: formData.layout_image_url || null,
+        lineup: formData.lineup.filter((a) => a.name.trim()),
+        setting_tags: normalizeStringList(formData.setting_tags_text),
+        amenities: normalizeStringList(formData.amenities_text),
+        restrictions: normalizeStringList(formData.restrictions_text),
       };
 
       const result = await onSave(eventData);
@@ -992,6 +1021,29 @@ export function EventModal({
                       </div>
                     </div>
                   </div>
+
+                  <Separator />
+
+                  {/* Lineup & Good to know Section */}
+                  <EventExtrasFields
+                    lineup={formData.lineup}
+                    onLineupChange={(next) =>
+                      setFormData((prev) => ({ ...prev, lineup: next }))
+                    }
+                    settingTagsText={formData.setting_tags_text}
+                    onSettingTagsTextChange={(value) =>
+                      setFormData((prev) => ({ ...prev, setting_tags_text: value }))
+                    }
+                    amenitiesText={formData.amenities_text}
+                    onAmenitiesTextChange={(value) =>
+                      setFormData((prev) => ({ ...prev, amenities_text: value }))
+                    }
+                    restrictionsText={formData.restrictions_text}
+                    onRestrictionsTextChange={(value) =>
+                      setFormData((prev) => ({ ...prev, restrictions_text: value }))
+                    }
+                    disabled={isLoadingData}
+                  />
 
                   <Separator />
 

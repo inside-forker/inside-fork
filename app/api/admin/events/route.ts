@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { adminCityCondition, getAdminCity, NO_CITY_FOR_CREATE } from "@/lib/cities/admin";
 import { captureRouteError } from "@/lib/sentry/captureRouteError";
+import { normalizeLineup, normalizeStringList } from "@/lib/events/event-extras";
 
 const ROUTE = "/api/admin/events";
 
@@ -294,6 +295,10 @@ export async function POST(request: NextRequest) {
       scanning_mode,
       total_gates,
       layout_image_url,
+      lineup,
+      setting_tags,
+      amenities,
+      restrictions,
       parchi_enabled,
       parchi_discount_percent,
       payment_processing_fee_percentage,
@@ -358,8 +363,9 @@ export async function POST(request: NextRequest) {
            scanning_mode, total_gates, layout_image_url, parchi_enabled,
            parchi_discount_percent,
            payment_processing_fee_percentage, payment_processing_fee_fixed,
-           platform_fee_percentage, platform_fee_fixed, city_id
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+           platform_fee_percentage, platform_fee_fixed, city_id,
+           lineup, setting_tags, amenities, restrictions
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb,$30::text[],$31::text[],$32::text[])
          RETURNING id, organizer_id, name, slug, description,
            to_json(start_time) #>> '{}' AS start_time,
            to_json(end_time) #>> '{}' AS end_time,
@@ -370,7 +376,8 @@ export async function POST(request: NextRequest) {
            location_name, address, latitude, longitude, scanning_mode, total_gates,
            layout_image_url, parchi_enabled, parchi_discount_percent,
            payment_processing_fee_percentage, payment_processing_fee_fixed,
-           platform_fee_percentage, platform_fee_fixed`,
+           platform_fee_percentage, platform_fee_fixed,
+           lineup, setting_tags, amenities, restrictions`,
         [
           name.trim(),
           slug,
@@ -408,6 +415,10 @@ export async function POST(request: NextRequest) {
           parseFee(platform_fee_percentage),
           parseFee(platform_fee_fixed),
           city.id,
+          JSON.stringify(normalizeLineup(lineup)),
+          normalizeStringList(setting_tags),
+          normalizeStringList(amenities),
+          normalizeStringList(restrictions),
         ]
       );
       const row = rows[0];

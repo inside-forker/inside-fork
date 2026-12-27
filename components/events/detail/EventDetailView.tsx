@@ -5,8 +5,8 @@ import { EventBookingProvider } from "@/components/events/detail/EventBookingPro
 import { EventBookingBar } from "@/components/events/detail/EventBookingBar";
 import { EventHeroBanner, EventSideDetails } from "@/components/events/detail/EventHeader";
 import { EventTicketsDesktop, EventTicketsPhone } from "@/components/events/detail/EventTickets";
-import { EventLineup, type EventLineupArtist } from "@/components/events/detail/EventLineup";
-import { EventGoodToKnow, type EventInfoLists } from "@/components/events/detail/EventGoodToKnow";
+import { EventLineup } from "@/components/events/detail/EventLineup";
+import { EventGoodToKnow } from "@/components/events/detail/EventGoodToKnow";
 import { EventVenueMap } from "@/components/events/EventVenueMap";
 import { SECTION_TITLE } from "@/components/events/detail/styles";
 import { SimilarEventsContainer } from "@/components/events/containers/SimilarEventsContainer";
@@ -28,15 +28,10 @@ export function EventDetailView({
   data: EventDetailData;
   inviteOnly?: boolean;
 }) {
-  const { event, poster, posterSize, venueMapUrl, parchiOffer } = data;
+  const { event, poster, posterSize, venueMapUrl, lineup, eventInfo: info, parchiOffer } = data;
   const ticketTypes = inviteOnly
     ? data.ticketTypes.map((t) => ({ ...t, max_per_person: 1 }))
     : data.ticketTypes;
-
-  // Lineup and "Good to know" aren't stored yet (same as the app's
-  // event_info); their sections hide until they are.
-  const lineup: EventLineupArtist[] = [];
-  const info: EventInfoLists = { setting_tags: [], amenities: [], restrictions: [] };
 
   const hasTickets = ticketTypes.length > 0;
 
