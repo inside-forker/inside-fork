@@ -48,7 +48,7 @@ export function EventsManagementPage() {
   const fetchEvents = React.useCallback(async (silent = false) => {
     try {
       if (!silent) setIsLoading(true);
-      const response = await fetch("/api/admin/events");
+      const response = await fetch("/api/admin/events?limit=all");
       const result = await response.json();
 
       if (result.success) {
