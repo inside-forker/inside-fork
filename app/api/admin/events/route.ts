@@ -38,8 +38,15 @@ function toNumericEvent(row: Record<string, unknown>) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "12");
+    const pageParam = parseInt(searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+    const rawLimit = searchParams.get("limit");
+    const fetchAll = rawLimit === "all";
+    const parsedLimit = rawLimit ? parseInt(rawLimit, 10) : 200;
+    const limit =
+      Number.isFinite(parsedLimit) && parsedLimit > 0
+        ? Math.min(parsedLimit, 1000)
+        : 200;
     const search = searchParams.get("search");
     const status = searchParams.get("status");
     const organizer = searchParams.get("organizer");
@@ -123,16 +130,75 @@ export async function GET(request: NextRequest) {
       );
       count = parseInt(countRows[0].count, 10);
 
-      const offset = (page - 1) * limit;
-      const dataParams = [...params, limit, offset];
-      const { rows } = await query(
-        `SELECT ${EVENT_COLUMNS} FROM events_with_details
-         ${whereSql}
-         ORDER BY created_at DESC
-         LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
-        dataParams
-      );
-      events = rows.map(toNumericEvent);
+      const { rows } = fetchAll
+        ? await query(
+            `SELECT ${EVENT_COLUMNS} FROM events_with_details
+             ${whereSql}
+             ORDER BY created_at DESC`,
+            params
+          )
+        : await query(
+            `SELECT ${EVENT_COLUMNS} FROM events_with_details
+             ${whereSql}
+             ORDER BY created_at DESC
+             LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+            [...params, limit, (page - 1) * limit]
+          );
+
+      const baseEvents = rows.map(toNumericEvent);
+      const eventIds = baseEvents.map((e) => e.event_id);
+
+      const [imageRes, salesRes, ticketsRes] =
+        eventIds.length > 0
+          ? await Promise.all([
+              query(
+                `SELECT DISTINCT ON (event_id) event_id, url
+                 FROM event_images
+                 WHERE event_id = ANY($1::bigint[])
+                 ORDER BY event_id, is_primary DESC NULLS LAST, display_order ASC NULLS LAST, id ASC`,
+                [eventIds]
+              ),
+              query(
+                `SELECT event_id, COALESCE(SUM(total_amount), 0) AS gross_sales
+                 FROM bookings
+                 WHERE event_id = ANY($1::bigint[])
+                   AND payment_status = 'paid'
+                 GROUP BY event_id`,
+                [eventIds]
+              ),
+              query(
+                `SELECT b.event_id, COALESCE(SUM(bi.quantity), 0) AS tickets_sold
+                 FROM booking_items bi
+                 INNER JOIN bookings b ON b.id = bi.booking_id
+                 WHERE b.event_id = ANY($1::bigint[])
+                   AND b.payment_status = 'paid'
+                 GROUP BY b.event_id`,
+                [eventIds]
+              ),
+            ])
+          : [{ rows: [] }, { rows: [] }, { rows: [] }];
+
+      const imageByEvent = new Map<number, string>();
+      for (const r of imageRes.rows as { event_id: string | number; url: string }[]) {
+        imageByEvent.set(Number(r.event_id), r.url);
+      }
+
+      const grossByEvent = new Map<number, number>();
+      for (const r of salesRes.rows as { event_id: string | number; gross_sales: string | number }[]) {
+        grossByEvent.set(Number(r.event_id), Number(r.gross_sales) || 0);
+      }
+
+      const ticketsByEvent = new Map<number, number>();
+      for (const r of ticketsRes.rows as { event_id: string | number; tickets_sold: string | number }[]) {
+        ticketsByEvent.set(Number(r.event_id), Number(r.tickets_sold) || 0);
+      }
+
+      events = baseEvents.map((e) => ({
+        ...e,
+        primary_image_url: imageByEvent.get(e.event_id) ?? null,
+        tickets_sold: ticketsByEvent.get(e.event_id) ?? 0,
+        gross_sales: grossByEvent.get(e.event_id) ?? 0,
+      }));
     } catch (error) {
       console.error("Error fetching events:", error);
       captureRouteError(error, { route: ROUTE, method: "GET" });
@@ -142,19 +208,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const totalPages = Math.ceil((count || 0) / limit);
+    const effectiveLimit = fetchAll ? Math.max(count || 0, 1) : limit;
+    const totalPages = fetchAll ? 1 : Math.ceil((count || 0) / effectiveLimit);
 
     return NextResponse.json({
       success: true,
       data: {
         events: events || [],
         pagination: {
-          page,
-          limit,
+          page: fetchAll ? 1 : page,
+          limit: fetchAll ? count || 0 : limit,
           total: count || 0,
           totalPages,
-          hasNext: page < totalPages,
-          hasPrev: page > 1,
+          hasNext: !fetchAll && page < totalPages,
+          hasPrev: !fetchAll && page > 1,
         },
       },
     });

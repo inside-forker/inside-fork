@@ -39,6 +39,12 @@ export type AdminEvent = {
   platform_fee_fixed?: number | null;
   created_at: string;
   updated_at: string;
+  /** Primary poster URL from event_images (is_primary first, then display_order). */
+  primary_image_url?: string | null;
+  /** Total paid tickets sold across booking_items. */
+  tickets_sold?: number;
+  /** Gross paid booking sales in PKR. */
+  gross_sales?: number;
   images?: EventImage[];
 };
 import { Database } from "./supabase";
