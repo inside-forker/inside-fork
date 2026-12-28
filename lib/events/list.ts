@@ -104,9 +104,6 @@ export async function loadEventsList(city: City, now = new Date()): Promise<Even
     (imageRows as { event_id: number; url: string }[]).map((r) => [Number(r.event_id), r.url]),
   );
 
-  // TEMP PREVIEW ONLY (tracked as INSID-238), same as the event page.
-  if (!imageByEvent.has(85)) imageByEvent.set(85, "/tmp-preview-farmhouse.jpg");
-
   const banners = await Promise.all(ids.map((id) => toEventBanner(imageByEvent.get(id))));
 
   const types = new Map<string, string>();

@@ -53,18 +53,6 @@ export async function loadEventDetail(slug: string): Promise<EventDetailData | n
   );
   const eventImages = (eventImagesData || []) as EventImage[];
 
-  // TEMP PREVIEW ONLY - revert before commit (tracked as INSID-238)
-  if (eventImages.length === 0 && event.id === 85) {
-    eventImages.push({
-      id: -1,
-      event_id: 85,
-      url: "/tmp-preview-farmhouse.jpg",
-      alt_text: "Paaltu FarmHouse preview",
-      is_primary: true,
-      display_order: 1,
-    } as EventImage);
-  }
-
   const poster = eventImages[0]?.url || FALLBACK_POSTER;
   const posterSize = await getImageSize(poster);
 
