@@ -191,6 +191,10 @@ export function RejectedRequestModal({
             is_featured: proposed.is_featured || false,
             status: proposed.status || "draft",
             require_guest_details: proposed.require_guest_details || false,
+            // Keep the submission track: this form doesn't edit it.
+            ticketing_type: proposed.ticketing_type,
+            parchi_enabled: proposed.parchi_enabled,
+            parchi_discount_percent: proposed.parchi_discount_percent,
           });
         }
 
