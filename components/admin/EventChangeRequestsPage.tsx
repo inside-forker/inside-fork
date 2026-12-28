@@ -40,6 +40,7 @@ import type {
   EventChangeDiff,
   EventProposedData,
 } from "@/types/event-change-request.types";
+import { getSubmissionTrackLabel } from "@/lib/events/ticketing-type";
 import { eventFieldValuesEqual } from "@/lib/events/mergeEventUpdateProposed";
 import { format } from "date-fns";
 import { OptimizedImage } from "@/components/ui/optimized-image";
@@ -169,6 +170,20 @@ function RequestQueueItem({
               {ACTION_LABEL[request.action_type as EventChangeAction]}
               {changedCount ? ` · ${changedCount} changes` : ""}
             </span>
+            {request.action_type === "create" && (
+              <span
+                className={cn(
+                  "inline-flex h-5 items-center rounded px-2 font-medium",
+                  (request.proposed_data as EventProposedData | null)?.ticketing_type === "partner_prism"
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {getSubmissionTrackLabel(
+                  (request.proposed_data as EventProposedData | null)?.ticketing_type,
+                )}
+              </span>
+            )}
             <span className="truncate">{request.organizer_name || "Unknown organizer"}</span>
             <span className="tabular-nums">{format(new Date(request.created_at), "d MMM, h:mm a")}</span>
           </div>

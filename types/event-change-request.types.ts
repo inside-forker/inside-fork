@@ -5,6 +5,8 @@
 // Action types for event changes
 export type EventChangeAction = "create" | "update" | "delete";
 
+import type { EventTicketingType } from "@/lib/events/ticketing-type";
+
 // Status of change requests
 export type EventChangeRequestStatus = "pending" | "approved" | "rejected";
 
@@ -71,6 +73,12 @@ export interface EventProposedData {
   commission_rate?: number | null;
   status?: "draft" | "published" | "archived";
   require_guest_details?: boolean;
+  /** Submission track chosen by the organizer (inside_native | partner_prism). */
+  ticketing_type?: EventTicketingType;
+  /** Partner track Parchi student discount toggle. */
+  parchi_enabled?: boolean;
+  /** Partner track event-wide Parchi % off (0 < % <= 100). */
+  parchi_discount_percent?: number | null;
   // Temp images uploaded before approval (stored in temp folder)
   temp_images?: Array<{
     url: string;
@@ -163,6 +171,9 @@ export interface EventFormData {
   commission_rate?: number | null;
   status?: "draft" | "published" | "archived";
   require_guest_details?: boolean;
+  ticketing_type?: EventTicketingType;
+  parchi_enabled?: boolean;
+  parchi_discount_percent?: number | null;
   // Temp images for new events (before approval)
   temp_images?: Array<{
     url: string;
