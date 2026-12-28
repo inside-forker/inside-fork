@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
 
     const { rows } = await query(
       `SELECT e.id, e.require_guest_details, e.parchi_enabled, e.parchi_discount_percent, e.status::text AS status, e.name, e.slug, e.start_time, e.location_name,
+              e.ticketing_type::text AS ticketing_type,
               e.payment_processing_fee_percentage, e.payment_processing_fee_fixed,
               e.platform_fee_percentage, e.platform_fee_fixed,
               (SELECT i.url FROM event_images i
@@ -40,6 +41,13 @@ export async function GET(request: NextRequest) {
        FROM events e WHERE e.id = ANY($1)`,
       [ids],
     );
+
+    if (rows.some((row) => row.ticketing_type === "external_social")) {
+      return NextResponse.json(
+        { error: "External events are booked on the organiser's site and cannot be checked out on Inside." },
+        { status: 400 },
+      );
+    }
 
     // Group size + checkout questions per ticket type (event-wide fields
     // merged with each tier's own).

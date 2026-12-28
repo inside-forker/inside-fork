@@ -4,6 +4,11 @@ import { getSession } from "@/lib/auth/session";
 import { adminCityCondition, getAdminCity, NO_CITY_FOR_CREATE } from "@/lib/cities/admin";
 import { captureRouteError } from "@/lib/sentry/captureRouteError";
 import { normalizeLineup, normalizeStringList } from "@/lib/events/event-extras";
+import {
+  normalizeTicketingType,
+  sanitizeExternalUrl,
+  validateTicketingType,
+} from "@/lib/events/ticketing-type";
 
 const ROUTE = "/api/admin/events";
 
@@ -299,6 +304,9 @@ export async function POST(request: NextRequest) {
       setting_tags,
       amenities,
       restrictions,
+      ticketing_type,
+      external_ticket_url,
+      external_social_url,
       parchi_enabled,
       parchi_discount_percent,
       payment_processing_fee_percentage,
@@ -353,6 +361,27 @@ export async function POST(request: NextRequest) {
       return Number.isFinite(n) && n >= 0 ? n : null;
     };
 
+    const normalizedTicketingType = normalizeTicketingType(ticketing_type);
+    const cleanExternalTicketUrl =
+      normalizedTicketingType === "external_social"
+        ? sanitizeExternalUrl(external_ticket_url)
+        : null;
+    const cleanExternalSocialUrl =
+      normalizedTicketingType === "external_social"
+        ? sanitizeExternalUrl(external_social_url)
+        : null;
+    const ticketingError = validateTicketingType({
+      ticketing_type: normalizedTicketingType,
+      external_ticket_url: cleanExternalTicketUrl,
+      external_social_url: cleanExternalSocialUrl,
+    });
+    if (ticketingError) {
+      return NextResponse.json(
+        { success: false, error: ticketingError },
+        { status: 400 },
+      );
+    }
+
     let event;
     try {
       const { rows } = await query(
@@ -364,8 +393,9 @@ export async function POST(request: NextRequest) {
            parchi_discount_percent,
            payment_processing_fee_percentage, payment_processing_fee_fixed,
            platform_fee_percentage, platform_fee_fixed, city_id,
-           lineup, setting_tags, amenities, restrictions
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb,$30::text[],$31::text[],$32::text[])
+           lineup, setting_tags, amenities, restrictions,
+           ticketing_type, external_ticket_url, external_social_url
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29::jsonb,$30::text[],$31::text[],$32::text[],$33::event_ticketing_type,$34,$35)
          RETURNING id, organizer_id, name, slug, description,
            to_json(start_time) #>> '{}' AS start_time,
            to_json(end_time) #>> '{}' AS end_time,
@@ -377,7 +407,8 @@ export async function POST(request: NextRequest) {
            layout_image_url, parchi_enabled, parchi_discount_percent,
            payment_processing_fee_percentage, payment_processing_fee_fixed,
            platform_fee_percentage, platform_fee_fixed,
-           lineup, setting_tags, amenities, restrictions`,
+           lineup, setting_tags, amenities, restrictions,
+           ticketing_type::text AS ticketing_type, external_ticket_url, external_social_url`,
         [
           name.trim(),
           slug,
@@ -419,6 +450,9 @@ export async function POST(request: NextRequest) {
           normalizeStringList(setting_tags),
           normalizeStringList(amenities),
           normalizeStringList(restrictions),
+          normalizedTicketingType,
+          cleanExternalTicketUrl,
+          cleanExternalSocialUrl,
         ]
       );
       const row = rows[0];

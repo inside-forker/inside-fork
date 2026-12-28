@@ -37,6 +37,10 @@ import { EventVenueMapUpload } from "./EventVenueMapUpload";
 import { EventExtrasFields } from "./EventExtrasFields";
 import { normalizeStringList } from "@/lib/events/event-extras";
 import type { EventLineupArtist } from "@/components/events/detail/EventLineup";
+import {
+  normalizeTicketingType,
+  type EventTicketingType,
+} from "@/lib/events/ticketing-type";
 import { TicketManagement } from "./TicketManagement";
 import { EventInvitesPanel } from "./EventInvitesPanel";
 import { v4 as uuidv4 } from "uuid";
@@ -95,6 +99,9 @@ export function EventModal({
     setting_tags_text: "",
     amenities_text: "",
     restrictions_text: "",
+    ticketing_type: "inside_native" as EventTicketingType,
+    external_ticket_url: "",
+    external_social_url: "",
   });
 
   const [categories, setCategories] = React.useState<Category[]>([]);
@@ -213,6 +220,9 @@ export function EventModal({
         setting_tags_text: "",
         amenities_text: "",
         restrictions_text: "",
+        ticketing_type: "inside_native",
+        external_ticket_url: "",
+        external_social_url: "",
       });
       setImages([]);
       setPendingImageDeletions(new Set());
@@ -255,6 +265,9 @@ export function EventModal({
         setting_tags_text: "",
         amenities_text: "",
         restrictions_text: "",
+        ticketing_type: "inside_native",
+        external_ticket_url: "",
+        external_social_url: "",
       });
       setImages([]);
       setPendingImageDeletions(new Set());
@@ -325,6 +338,9 @@ export function EventModal({
               restrictions_text: Array.isArray(eventData.restrictions)
                 ? eventData.restrictions.join(", ")
                 : "",
+              ticketing_type: normalizeTicketingType(eventData.ticketing_type),
+              external_ticket_url: eventData.external_ticket_url || "",
+              external_social_url: eventData.external_social_url || "",
             });
             setImages(eventData.images || []);
           }
@@ -779,6 +795,15 @@ export function EventModal({
         setting_tags: normalizeStringList(formData.setting_tags_text),
         amenities: normalizeStringList(formData.amenities_text),
         restrictions: normalizeStringList(formData.restrictions_text),
+        ticketing_type: formData.ticketing_type,
+        external_ticket_url:
+          formData.ticketing_type === "external_social"
+            ? formData.external_ticket_url.trim() || null
+            : null,
+        external_social_url:
+          formData.ticketing_type === "external_social"
+            ? formData.external_social_url.trim() || null
+            : null,
       };
 
       const result = await onSave(eventData);
@@ -1741,6 +1766,91 @@ export function EventModal({
                         <p className="text-xs text-muted-foreground pt-1">
                           Device verification is turned off for this event. No scanner partitioning or operator device binding is required.
                         </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  {/* Ticketing Type Section */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <Ticket className="h-4 w-4 text-primary" />
+                      <div>
+                        <h3 className="text-lg font-medium">Ticketing Type</h3>
+                        <p className="text-xs text-muted-foreground">
+                          Choose whether tickets are sold on Inside, via a partner track, or on an external link.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2 md:col-span-2">
+                        <Label htmlFor="ticketing_type" className="text-sm font-medium">
+                          Ticketing Model
+                        </Label>
+                        <Select
+                          value={formData.ticketing_type}
+                          onValueChange={(value) =>
+                            handleInputChange(
+                              "ticketing_type",
+                              value as EventTicketingType,
+                            )
+                          }
+                        >
+                          <SelectTrigger id="ticketing_type" className="h-11 bg-background">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="inside_native">
+                              Inside tickets (native checkout &amp; passes)
+                            </SelectItem>
+                            <SelectItem value="partner_prism">
+                              Partner tickets (multi-tier / Parchi verification)
+                            </SelectItem>
+                            <SelectItem value="external_social">
+                              External link / Instagram (redirect only)
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {formData.ticketing_type === "external_social" && (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="external_ticket_url" className="text-sm font-medium">
+                              Organiser Ticket URL
+                            </Label>
+                            <Input
+                              id="external_ticket_url"
+                              type="url"
+                              value={formData.external_ticket_url}
+                              onChange={(e) =>
+                                handleInputChange("external_ticket_url", e.target.value)
+                              }
+                              placeholder="https://tickets.example.com/event"
+                              className="h-11"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="external_social_url" className="text-sm font-medium">
+                              Instagram / Social URL
+                            </Label>
+                            <Input
+                              id="external_social_url"
+                              type="url"
+                              value={formData.external_social_url}
+                              onChange={(e) =>
+                                handleInputChange("external_social_url", e.target.value)
+                              }
+                              placeholder="https://instagram.com/..."
+                              className="h-11"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground md:col-span-2">
+                            Provide at least one external URL. Checkout is disabled on Inside for external events.
+                          </p>
+                        </>
                       )}
                     </div>
                   </div>

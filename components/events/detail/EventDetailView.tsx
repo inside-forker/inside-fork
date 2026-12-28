@@ -12,7 +12,9 @@ import { SECTION_TITLE } from "@/components/events/detail/styles";
 import { SimilarEventsContainer } from "@/components/events/containers/SimilarEventsContainer";
 import { MoreEventsSkeleton } from "@/components/events/detail/MoreEvents";
 import type { EventDetailData } from "@/lib/events/event-detail";
+import { getExternalTicketCta } from "@/lib/events/ticketing-type";
 import { cn } from "@/lib/utils";
+import { ExternalLink } from "lucide-react";
 
 /**
  * The event detail page body. Phones: the banner on an ink strip with the
@@ -29,11 +31,15 @@ export function EventDetailView({
   inviteOnly?: boolean;
 }) {
   const { event, poster, posterSize, venueMapUrl, lineup, eventInfo: info, parchiOffer } = data;
-  const ticketTypes = inviteOnly
-    ? data.ticketTypes.map((t) => ({ ...t, max_per_person: 1 }))
-    : data.ticketTypes;
+  const externalCta = getExternalTicketCta(event);
+  const isExternal = event.ticketing_type === "external_social";
+  const ticketTypes = isExternal
+    ? []
+    : inviteOnly
+      ? data.ticketTypes.map((t) => ({ ...t, max_per_person: 1 }))
+      : data.ticketTypes;
 
-  const hasTickets = ticketTypes.length > 0;
+  const hasTickets = !isExternal && ticketTypes.length > 0;
 
   return (
     <div className="bg-background">
@@ -47,6 +53,20 @@ export function EventDetailView({
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10">
             <div className="min-w-0">
               <EventHeroBanner event={event} poster={poster} posterSize={posterSize} />
+
+              {externalCta && (
+                <div className="mt-4 lg:hidden">
+                  <a
+                    href={externalCta.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    {externalCta.label}
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
 
               {hasTickets && <EventTicketsPhone className="mt-4 lg:hidden" />}
 
@@ -80,6 +100,17 @@ export function EventDetailView({
 
             <aside className="hidden lg:block">
               <EventSideDetails event={event} />
+              {externalCta && (
+                <a
+                  href={externalCta.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  {externalCta.label}
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
               {hasTickets && <EventTicketsDesktop className="mt-5" />}
             </aside>
           </div>
