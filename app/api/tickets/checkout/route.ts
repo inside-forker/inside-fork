@@ -125,7 +125,8 @@ export async function POST(req: NextRequest) {
     let ticketTypes;
     try {
       ({ rows: ticketTypes } = await query(
-        `SELECT id, event_id, quantity_available, sale_starts_at, sale_ends_at, max_per_person, price
+        `SELECT id, event_id, quantity_available, sale_starts_at, sale_ends_at, max_per_person, price,
+                (SELECT e.ticketing_type::text FROM events e WHERE e.id = ticket_types.event_id) AS ticketing_type
          FROM ticket_types WHERE id = ANY($1::int[])`,
         [ticketTypeIds],
       ));
@@ -153,6 +154,13 @@ export async function POST(req: NextRequest) {
         400,
         "TICKET_TYPE_MISSING",
         { requested: ticketTypeIds, missing },
+      );
+    }
+    if (ticketTypes.some((r) => r.ticketing_type === "external_social")) {
+      return bad(
+        "External events are booked on the organiser's site and cannot be booked on Inside.",
+        400,
+        "EXTERNAL_EVENT",
       );
     }
     // Ensure single event

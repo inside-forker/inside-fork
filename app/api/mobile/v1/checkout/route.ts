@@ -167,7 +167,8 @@ export const POST = mobileRoute(async (request: NextRequest) => {
     ({ rows: types } = await query(
       `SELECT id, event_id,
               ${effectiveQuantitySql("ticket_types")} AS quantity_available,
-              sale_starts_at, sale_ends_at
+              sale_starts_at, sale_ends_at,
+              (SELECT e.ticketing_type::text FROM events e WHERE e.id = ticket_types.event_id) AS ticketing_type
        FROM ticket_types WHERE id = ANY($1::int[])`,
       [ids],
     ));
@@ -191,6 +192,14 @@ export const POST = mobileRoute(async (request: NextRequest) => {
     throw new MobileApiError(
       "ticket_type_missing",
       "One or more ticket types were not found.",
+      400,
+      "tickets",
+    );
+  }
+  if (types?.some((t) => t.ticketing_type === "external_social")) {
+    throw new MobileApiError(
+      "external_event",
+      "This event is booked on the organiser's site and can't be booked on Inside.",
       400,
       "tickets",
     );
