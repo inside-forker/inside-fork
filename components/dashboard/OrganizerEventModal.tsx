@@ -1249,23 +1249,25 @@ export function OrganizerEventModal({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              onClick={handleSubmit}
-              disabled={isSaving}
-              className="px-6 min-w-[140px]"
-            >
-              {isSaving ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Submitting...
-                </div>
-              ) : event ? (
-                "Submit Changes"
-              ) : (
-                "Submit for Approval"
-              )}
-            </Button>
+            {(event || selectedTrack) && (
+              <Button
+                type="submit"
+                onClick={handleSubmit}
+                disabled={isSaving}
+                className="px-6 min-w-[140px]"
+              >
+                {isSaving ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Submitting...
+                  </div>
+                ) : event ? (
+                  "Submit Changes"
+                ) : (
+                  "Submit for Approval"
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

@@ -222,6 +222,20 @@ function RequestDetail({
               </h2>
               <StatusBadge status={status} label={STATUS_LABEL[status]} />
               <span className="inline-flex h-5 items-center rounded bg-muted px-2 text-xs font-medium">{ACTION_LABEL[actionType]}</span>
+              {actionType === "create" && (
+                <span
+                  className={cn(
+                    "inline-flex h-5 items-center rounded px-2 text-xs font-medium",
+                    (request.proposed_data as EventProposedData | null)?.ticketing_type === "partner_prism"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {getSubmissionTrackLabel(
+                    (request.proposed_data as EventProposedData | null)?.ticketing_type,
+                  )}
+                </span>
+              )}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-data text-muted-foreground">
               <span className="flex items-center gap-2">
