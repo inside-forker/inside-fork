@@ -3,6 +3,7 @@ import { query, pool } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { citySql } from "@/lib/cities";
 import { getAdminCity } from "@/lib/cities/admin";
+import { normalizeOrganizerTrack } from "@/lib/events/ticketing-type";
 import {
   copyFile,
   deleteFile,
@@ -326,12 +327,24 @@ export async function POST(request: NextRequest) {
               .replace(/^-+|-+$/g, "");
             slug = `${slug}-${Math.floor(Date.now() / 1000)}`;
 
+            const approvedTrack = normalizeOrganizerTrack(proposedData?.ticketing_type);
+            const rawParchiPct = Number(proposedData?.parchi_discount_percent);
+            const approvedParchiPct =
+              approvedTrack === "partner_prism" &&
+              proposedData?.parchi_discount_percent != null &&
+              Number.isFinite(rawParchiPct) &&
+              rawParchiPct > 0 &&
+              rawParchiPct <= 100
+                ? rawParchiPct
+                : null;
+
             const { rows: insertedRows } = await client.query(
               `INSERT INTO events (
                  name, slug, description, start_time, end_time,
                  location_name, address, latitude, longitude, category_id, organizer_id, max_capacity,
-                 is_featured, is_commission_based, commission_rate, status, require_guest_details
-               ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+                 is_featured, is_commission_based, commission_rate, status, require_guest_details,
+                 ticketing_type, parchi_enabled, parchi_discount_percent
+               ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::event_ticketing_type,$19,$20)
                RETURNING id`,
               [
                 proposedData?.name ?? null,
@@ -351,6 +364,9 @@ export async function POST(request: NextRequest) {
                 proposedData?.commission_rate ?? null,
                 "published",
                 proposedData?.require_guest_details ?? false,
+                approvedTrack,
+                approvedTrack === "partner_prism" && proposedData?.parchi_enabled === true,
+                approvedParchiPct,
               ]
             );
             newEventId = Number(insertedRows[0].id);

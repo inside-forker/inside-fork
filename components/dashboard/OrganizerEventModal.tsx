@@ -45,6 +45,10 @@ import type {
 } from "@/types/event-change-request.types";
 import type { EventImage } from "@/types/events.types";
 import { fromKarachiInput, toKarachiInput } from "@/lib/events/datetime";
+import {
+  normalizeOrganizerTrack,
+  type OrganizerSubmissionTrack,
+} from "@/lib/events/ticketing-type";
 
 interface Category {
   value: string;
@@ -92,7 +96,13 @@ export function OrganizerEventModal({
     is_featured: false, // Always false for organizers - admin only
     status: "draft",
     require_guest_details: false,
+    ticketing_type: "inside_native",
+    parchi_enabled: false,
+    parchi_discount_percent: null,
   });
+
+  const [selectedTrack, setSelectedTrack] =
+    React.useState<OrganizerSubmissionTrack | null>(null);
 
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [images, setImages] = React.useState<EventImage[]>([]);
@@ -107,6 +117,12 @@ export function OrganizerEventModal({
   const [isLoadingData, setIsLoadingData] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = React.useState("details");
+  React.useEffect(() => {
+    if (isOpen) {
+      setSelectedTrack(event ? normalizeOrganizerTrack((event as unknown as { ticketing_type?: unknown }).ticketing_type) : null);
+      setActiveTab("details");
+    }
+  }, [isOpen, event]);
   const { toast } = useToast();
   const modalRef = React.useRef<HTMLDivElement>(null);
 
@@ -494,6 +510,9 @@ export function OrganizerEventModal({
     // Include temp images, session ID, and proposed tickets for new events (before approval)
     const submitData = {
       ...formData,
+      ticketing_type: normalizeOrganizerTrack(
+        selectedTrack ?? formData.ticketing_type,
+      ),
       start_time: fromKarachiInput(formData.start_time),
       end_time: fromKarachiInput(formData.end_time),
       // Only include temp images and tickets for new events (not for updates of existing events)
@@ -631,7 +650,58 @@ export function OrganizerEventModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-1">
-          {isLoadingData && !event ? (
+          {!event && !selectedTrack ? (
+            <div className="space-y-6 py-4">
+              <div>
+                <h3 className="text-lg font-semibold">Choose your submission track</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Pick the model that fits your event. You can adjust details in the next step.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTrack("inside_native");
+                    setFormData((prev) => ({
+                      ...prev,
+                      ticketing_type: "inside_native",
+                      parchi_enabled: false,
+                      parchi_discount_percent: null,
+                    }));
+                  }}
+                  className="flex flex-col items-start gap-2 rounded-xl border p-5 text-left transition-colors hover:border-primary hover:bg-primary/5"
+                >
+                  <div className="flex items-center gap-2">
+                    <Ticket className="h-5 w-5 text-primary" />
+                    <span className="font-semibold">Track A — Inside Native</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Standard event with Inside ticketing, gate allocation, and payment settlement.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTrack("partner_prism");
+                    setFormData((prev) => ({
+                      ...prev,
+                      ticketing_type: "partner_prism",
+                    }));
+                  }}
+                  className="flex flex-col items-start gap-2 rounded-xl border p-5 text-left transition-colors hover:border-primary hover:bg-primary/5"
+                >
+                  <div className="flex items-center gap-2">
+                    <Users className="h-5 w-5 text-primary" />
+                    <span className="font-semibold">Track B — Partner (Festival)</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Multi-tier festivals with Parchi student verification, waivers, and custom tiers.
+                  </p>
+                </button>
+              </div>
+            </div>
+          ) : isLoadingData && !event ? (
             <div className="flex flex-col items-center justify-center h-full py-24">
               <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
               <div className="text-lg font-medium text-muted-foreground">
@@ -1054,6 +1124,50 @@ export function OrganizerEventModal({
                     </div>
 
                     {/* Toggles */}
+                    {selectedTrack === "partner_prism" && (
+                      <div className="space-y-4 rounded-lg border border-primary/25 bg-primary/5 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <Label htmlFor="parchi_enabled" className="text-sm font-medium cursor-pointer">
+                              Parchi Student Discount (Partner Track)
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                              Enable verified student pricing and waivers for this festival.
+                            </p>
+                          </div>
+                          <Switch
+                            id="parchi_enabled"
+                            checked={formData.parchi_enabled || false}
+                            onCheckedChange={(checked) =>
+                              handleInputChange("parchi_enabled", checked)
+                            }
+                          />
+                        </div>
+                        {formData.parchi_enabled && (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="parchi_discount_percent" className="text-xs font-medium">
+                              Default Student Discount (%)
+                            </Label>
+                            <Input
+                              id="parchi_discount_percent"
+                              type="number"
+                              min="1"
+                              max="100"
+                              step="0.5"
+                              value={formData.parchi_discount_percent ?? ""}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  "parchi_discount_percent",
+                                  e.target.value ? Number(e.target.value) : null,
+                                )
+                              }
+                              placeholder="e.g. 20"
+                              className="h-10 max-w-[180px] bg-background"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between p-4 rounded-lg border bg-gradient-to-r from-red-50/60 to-orange-50/60 dark:from-red-950/30 dark:to-orange-950/30 border-red-200/60 dark:border-red-800/60 shadow-sm">
                       <div className="flex items-center gap-3">
                         <div className="p-2 rounded-full bg-red-100 dark:bg-red-900/30">
@@ -1135,23 +1249,25 @@ export function OrganizerEventModal({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              onClick={handleSubmit}
-              disabled={isSaving}
-              className="px-6 min-w-[140px]"
-            >
-              {isSaving ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Submitting...
-                </div>
-              ) : event ? (
-                "Submit Changes"
-              ) : (
-                "Submit for Approval"
-              )}
-            </Button>
+            {(event || selectedTrack) && (
+              <Button
+                type="submit"
+                onClick={handleSubmit}
+                disabled={isSaving}
+                className="px-6 min-w-[140px]"
+              >
+                {isSaving ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Submitting...
+                  </div>
+                ) : event ? (
+                  "Submit Changes"
+                ) : (
+                  "Submit for Approval"
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

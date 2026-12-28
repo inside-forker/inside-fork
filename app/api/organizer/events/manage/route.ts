@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, pool } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { normalizeOrganizerTrack } from "@/lib/events/ticketing-type";
 import type {
   EventFormData,
   SubmitEventChangeResponse,
@@ -363,9 +364,17 @@ export async function POST(request: NextRequest) {
           ? action_type === "update" && originalData
             ? mergeEventUpdateProposed(
                 originalData,
-                event_data as unknown as Record<string, unknown>,
+                {
+                  ...(event_data as unknown as Record<string, unknown>),
+                  ...(event_data.ticketing_type !== undefined
+                    ? { ticketing_type: normalizeOrganizerTrack(event_data.ticketing_type) }
+                    : {}),
+                },
               )
-            : (event_data as unknown as Record<string, unknown>)
+            : {
+                ...(event_data as unknown as Record<string, unknown>),
+                ticketing_type: normalizeOrganizerTrack(event_data.ticketing_type),
+              }
           : null;
 
         if (["lister", "admin", "super_admin"].includes(role)) {
@@ -381,8 +390,9 @@ export async function POST(request: NextRequest) {
               `INSERT INTO events (
                  name, slug, description, start_time, end_time,
                  location_name, address, latitude, longitude, category_id, organizer_id, max_capacity,
-                 is_featured, is_commission_based, commission_rate, status, require_guest_details
-               ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+                 is_featured, is_commission_based, commission_rate, status, require_guest_details,
+                 ticketing_type, parchi_enabled, parchi_discount_percent
+               ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::event_ticketing_type,$19,$20)
                RETURNING id`,
               [
                 proposedData?.name ?? null,
@@ -402,6 +412,14 @@ export async function POST(request: NextRequest) {
                 proposedData?.commission_rate ?? null,
                 proposedData?.status ?? "draft",
                 proposedData?.require_guest_details ?? false,
+                normalizeOrganizerTrack(proposedData?.ticketing_type),
+                proposedData?.ticketing_type === "partner_prism" && proposedData?.parchi_enabled === true,
+                proposedData?.ticketing_type === "partner_prism" &&
+                proposedData?.parchi_discount_percent != null &&
+                Number(proposedData.parchi_discount_percent) > 0 &&
+                Number(proposedData.parchi_discount_percent) <= 100
+                  ? Number(proposedData.parchi_discount_percent)
+                  : null,
               ]
             );
             const newEventId = Number(insertedRows[0].id);

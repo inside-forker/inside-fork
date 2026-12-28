@@ -3,11 +3,23 @@ export type EventTicketingType =
   | "partner_prism"
   | "external_social";
 
+export type OrganizerSubmissionTrack = "inside_native" | "partner_prism";
+
 export const EVENT_TICKETING_TYPES: readonly EventTicketingType[] = [
   "inside_native",
   "partner_prism",
   "external_social",
 ] as const;
+
+export function normalizeOrganizerTrack(value: unknown): OrganizerSubmissionTrack {
+  return value === "partner_prism" ? "partner_prism" : "inside_native";
+}
+
+export function getSubmissionTrackLabel(value: unknown): string {
+  if (value === "partner_prism") return "Partner track";
+  if (value === "external_social") return "External link";
+  return "Inside track";
+}
 
 export function normalizeTicketingType(value: unknown): EventTicketingType {
   if (
