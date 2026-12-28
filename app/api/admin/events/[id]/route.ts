@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { listFiles, deleteFile } from "@/lib/storage/spaces";
+import {
+  normalizeLineup,
+  normalizeStringList,
+  parseEventExtras,
+} from "@/lib/events/event-extras";
 
 const ADMIN_ROLES = ["admin", "super_admin", "lister"];
 
@@ -154,16 +159,22 @@ export async function GET(
     const { rows: layoutRows } = await query(
       `SELECT layout_image_url, parchi_enabled, parchi_discount_percent,
               payment_processing_fee_percentage, payment_processing_fee_fixed,
-              platform_fee_percentage, platform_fee_fixed
+              platform_fee_percentage, platform_fee_fixed,
+              lineup, setting_tags, amenities, restrictions
        FROM events WHERE id = $1`,
       [eventId]
     );
+    const extras = parseEventExtras(layoutRows[0] as Record<string, unknown> | undefined);
 
     return NextResponse.json({
       success: true,
       data: {
         ...toNumericEvent(event),
         layout_image_url: layoutRows[0]?.layout_image_url ?? null,
+        lineup: extras.lineup,
+        setting_tags: extras.eventInfo.setting_tags,
+        amenities: extras.eventInfo.amenities,
+        restrictions: extras.eventInfo.restrictions,
         parchi_enabled: layoutRows[0]?.parchi_enabled === true,
         parchi_discount_percent:
           layoutRows[0]?.parchi_discount_percent != null
@@ -264,6 +275,10 @@ export async function PATCH(
       scanning_mode,
       total_gates,
       layout_image_url,
+      lineup,
+      setting_tags,
+      amenities,
+      restrictions,
       parchi_enabled,
       parchi_discount_percent,
       payment_processing_fee_percentage,
@@ -329,6 +344,22 @@ export async function PATCH(
       pushField("total_gates", Math.max(1, parseInt(total_gates, 10) || 1));
     if (layout_image_url !== undefined)
       pushField("layout_image_url", layout_image_url || null);
+    if (lineup !== undefined) {
+      updateParams.push(JSON.stringify(normalizeLineup(lineup)));
+      setClauses.push(`lineup = $${updateParams.length}::jsonb`);
+    }
+    if (setting_tags !== undefined) {
+      updateParams.push(normalizeStringList(setting_tags));
+      setClauses.push(`setting_tags = $${updateParams.length}::text[]`);
+    }
+    if (amenities !== undefined) {
+      updateParams.push(normalizeStringList(amenities));
+      setClauses.push(`amenities = $${updateParams.length}::text[]`);
+    }
+    if (restrictions !== undefined) {
+      updateParams.push(normalizeStringList(restrictions));
+      setClauses.push(`restrictions = $${updateParams.length}::text[]`);
+    }
     if (parchi_enabled !== undefined)
       pushField("parchi_enabled", parchi_enabled === true);
     if (parchi_discount_percent !== undefined) {

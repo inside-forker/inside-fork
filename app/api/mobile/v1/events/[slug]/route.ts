@@ -21,6 +21,7 @@ import { getAttendeesPreviewByEvent } from "@/lib/mobile/attendees";
 import { formatDiscount } from "@/lib/mobile/deal-format";
 import { getParchiOffer, type ParchiOffer } from "@/lib/parchi/service";
 import { effectiveQuantitySql } from "@/lib/ticketing/sellable-quantity";
+import { parseEventExtras } from "@/lib/events/event-extras";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,8 @@ const EVENT_CARD_SQL_COLUMNS =
   "events_with_details.location_name, events_with_details.address, " +
   "events_with_details.latitude, events_with_details.longitude, " +
   "events_with_details.category_id, c.name AS category_name, c.slug AS category_slug, c.icon_name AS category_icon_name, " +
-  "e.venue_id, v.name AS venue_name, v.rating AS venue_rating, e.layout_image_url";
+  "e.venue_id, v.name AS venue_name, v.rating AS venue_rating, e.layout_image_url, " +
+  "e.lineup, e.setting_tags, e.amenities, e.restrictions";
 
 /** `venue_id` isn't on the (untracked) view, so it's reached by joining back
  * to `events` by id rather than editing the view - same approach as the
@@ -200,6 +202,8 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
     console.error("[mobile-api] event detail Parchi offer failed:", error);
   }
 
+  const extras = parseEventExtras(eventRow as unknown as Record<string, unknown>);
+
   return ok({
     event: {
       ...toEventCard(
@@ -242,15 +246,15 @@ export const GET = mobileRoute(async (request: NextRequest, { params }) => {
     // Student prices are for Parchi-app shoppers only (on the web), so the
     // Inside app gets no event-wide discount or slashed prices.
     event_discount: null,
-    // The detail tabs' extras. Only the venue map is stored so far; the rest
-    // stay empty and the app hides their sections.
+    // The detail tabs' extras.
+    lineup: extras.lineup,
     event_info: {
       doors_open_at: null,
       layout_image_url: eventRow.layout_image_url ?? null,
       is_refundable: null,
-      setting_tags: [],
-      amenities: [],
-      restrictions: [],
+      setting_tags: extras.eventInfo.setting_tags,
+      amenities: extras.eventInfo.amenities,
+      restrictions: extras.eventInfo.restrictions,
     },
   });
 });
